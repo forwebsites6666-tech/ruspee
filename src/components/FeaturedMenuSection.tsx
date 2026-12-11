@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, MenuCategory, MenuProduct, SiteSettings } from '../types.ts';
 import { formatPriceOption } from '../utils/hours.ts';
+import { FadeSlideIn, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
 
 interface FeaturedMenuSectionProps {
@@ -41,13 +42,13 @@ export const FeaturedMenuSection: React.FC<FeaturedMenuSectionProps> = ({
         borderColor: colors.border,
       }}
     >
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+        <FadeSlideIn duration={0.68} className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-xl">
             <p className="text-xs sm:text-sm font-semibold tracking-wide" style={{ color: colors.accent }}>
               {featuredSubheading}
             </p>
-            <h2 className="font-display headline-balance mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="font-display headline-balance mt-2 text-2xl font-semibold tracking-tight sm:text-4xl">
               {featuredHeading}
             </h2>
           </div>
@@ -55,110 +56,124 @@ export const FeaturedMenuSection: React.FC<FeaturedMenuSectionProps> = ({
           <button
             type="button"
             onClick={onOpenFullMenu}
-            className="inline-flex items-center gap-2.5 self-start sm:self-auto rounded-lg px-6 py-3 text-sm font-semibold whitespace-nowrap shrink-0 transition-transform duration-150 hover:-translate-y-0.5"
+            className="btn-interactive inline-flex max-w-full items-center gap-2.5 self-start sm:self-auto rounded-lg px-5 sm:px-6 py-2.5 sm:py-3 text-sm font-semibold sm:whitespace-nowrap shrink-0"
             style={{
               backgroundColor: colors.buttonBg,
               color: colors.buttonText,
             }}
           >
             <span>{featuredButtonText}</span>
-            <ArrowRight className={`h-4 w-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`h-4 w-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
           </button>
-        </div>
+        </FadeSlideIn>
 
         {featuredProducts.length === 0 ? (
           <div
-            className="mt-10 rounded-2xl border p-10 text-center"
+            className="mt-8 rounded-2xl border p-8 sm:p-10 text-center"
             style={{ backgroundColor: colors.cardBg, borderColor: colors.border }}
           >
             <p className="font-display text-xl font-medium">{t.emptyTitle}</p>
             <p className="mt-2 text-sm opacity-75">{t.emptySub}</p>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {featuredProducts.map((product) => {
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-4">
+            {featuredProducts.map((product, idx) => {
               const catName = categoryMap.get(product.categoryId) || '';
               return (
-                <article
+                <RevealItem
                   key={product.id}
-                  className="depth-card flex flex-col overflow-hidden rounded-2xl border"
-                  style={{
-                    backgroundColor: colors.cardBg,
-                    borderColor: colors.border,
-                  }}
+                  delay={(idx % 4) * 0.06}
+                  duration={0.65}
+                  className="flex min-w-0"
                 >
-                  {/* Strictly render image ONLY when uploaded by owner */}
-                  {product.imageUrl && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenLightbox(product.imageUrl!, product.name, catName)}
-                      className="group relative aspect-[16/10] w-full overflow-hidden text-start focus-visible:outline-2 focus-visible:outline-offset-2"
-                    >
-                      <SmartImage
-                        src={product.imageUrl}
-                        alt={product.name}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    </button>
-                  )}
+                  <article
+                    className="depth-card flex w-full min-w-0 flex-col overflow-hidden rounded-xl border"
+                    style={{
+                      backgroundColor: colors.cardBg,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    {/* Strictly render image ONLY when uploaded by owner */}
+                    {product.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenLightbox(product.imageUrl!, product.name, catName)}
+                        className="group relative aspect-[16/10] w-full overflow-hidden text-start focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        <SmartImage
+                          src={product.imageUrl}
+                          alt={product.name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out sm:group-hover:scale-[1.04]"
+                        />
+                      </button>
+                    )}
 
-                  {/* Original menu wording is preserved verbatim and isolated LTR */}
-                  <div dir="ltr" className="flex flex-1 flex-col justify-between p-6 sm:p-7 text-left">
-                    <div>
-                      {(catName || product.subcategory) && (
-                        <p className="text-xs opacity-65">
-                          {[catName, product.subcategory].filter(Boolean).join(' · ')}
-                        </p>
-                      )}
-                      <h3 className="font-display mt-1.5 text-2xl font-semibold tracking-tight">
-                        {product.name}
-                      </h3>
-                      {product.description && (
-                        <p className="mt-2.5 text-sm leading-relaxed opacity-80">{product.description}</p>
-                      )}
-                      {product.optionsNote && product.optionsNote.trim() !== product.description.trim() && (
-                        <p className="mt-1.5 text-xs font-medium opacity-70">{product.optionsNote}</p>
+                    {/* Original menu wording is preserved verbatim and isolated LTR */}
+                    <div dir="ltr" className="flex flex-1 flex-col justify-between p-2.5 sm:p-3.5 lg:p-4 text-left">
+                      <div className="min-w-0">
+                        {(catName || product.subcategory) && (
+                          <p className="text-[10px] sm:text-[11px] leading-tight opacity-65 break-words">
+                            {[catName, product.subcategory].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                        <h3 className="font-display mt-1 text-sm sm:text-base font-semibold tracking-tight leading-snug break-words">
+                          {product.name}
+                        </h3>
+                        {product.description && (
+                          <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-snug opacity-80 break-words">
+                            {product.description}
+                          </p>
+                        )}
+                        {product.optionsNote && product.optionsNote.trim() !== product.description.trim() && (
+                          <p className="mt-1 text-[10px] sm:text-[11px] font-medium leading-snug opacity-70 break-words">
+                            {product.optionsNote}
+                          </p>
+                        )}
+                      </div>
+
+                      {product.prices.length > 0 && (
+                        <div
+                          className="mt-2.5 sm:mt-3 flex flex-wrap items-baseline gap-x-2.5 sm:gap-x-3 gap-y-1 border-t pt-2 sm:pt-2.5"
+                          style={{ borderColor: colors.border }}
+                        >
+                          {product.prices.map((opt, optIdx) => (
+                            <div key={optIdx} className="flex items-baseline gap-1 min-w-0">
+                              {opt.label && (
+                                <span className="text-[10px] sm:text-[11px] font-medium opacity-70 break-words">
+                                  {opt.label}
+                                </span>
+                              )}
+                              <span
+                                className="font-mono-tabular text-xs sm:text-sm font-semibold whitespace-nowrap"
+                                style={{ color: colors.accent }}
+                              >
+                                {formatPriceOption(opt)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
-
-                    {product.prices.length > 0 && (
-                      <div
-                        className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t pt-4"
-                        style={{ borderColor: colors.border }}
-                      >
-                        {product.prices.map((opt, idx) => (
-                          <div key={idx} className="flex items-baseline gap-2">
-                            {opt.label && <span className="text-xs font-medium opacity-70">{opt.label}</span>}
-                            <span
-                              className="font-mono-tabular text-base font-semibold"
-                              style={{ color: colors.accent }}
-                            >
-                              {formatPriceOption(opt)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </article>
+                  </article>
+                </RevealItem>
               );
             })}
           </div>
         )}
 
-        <div className="mt-10 flex justify-center sm:hidden">
+        <div className="mt-8 flex justify-center sm:hidden">
           <button
             type="button"
             onClick={onOpenFullMenu}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3.5 text-sm font-semibold"
+            className="btn-interactive inline-flex w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold"
             style={{
               backgroundColor: colors.buttonBg,
               color: colors.buttonText,
             }}
           >
             <span>{featuredButtonText}</span>
-            <ArrowRight className={`h-4 w-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`h-4 w-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
           </button>
         </div>
       </div>

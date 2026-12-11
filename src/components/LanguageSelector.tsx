@@ -8,6 +8,7 @@ interface LanguageSelectorProps {
   borderColor?: string;
   textColor?: string;
   bgColor?: string;
+  optionBgColor?: string;
   accentColor?: string;
   variant?: 'compact' | 'buttons';
 }
@@ -18,19 +19,33 @@ const LANGUAGES: Array<{ code: Language; label: string }> = [
   { code: 'fr', label: 'Français' },
 ];
 
+function getContrastTextColor(hexColor: string): string {
+  const clean = hexColor.replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? '#27170E' : '#FFFFFF';
+}
+
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   lang,
   onChange,
   borderColor = 'rgba(255,255,255,0.16)',
   textColor = '#FFFFFF',
   bgColor = 'transparent',
-  accentColor = '#E07A2B',
+  optionBgColor,
+  accentColor = '#B91C1C',
   variant = 'buttons',
 }) => {
+  const resolvedOptionBg = optionBgColor || (bgColor !== 'transparent' ? bgColor : '#FFFFFF');
+  const activeTextColor = getContrastTextColor(accentColor);
+
   if (variant === 'compact') {
     return (
       <div
-        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs shrink-0"
         style={{ borderColor, color: textColor, backgroundColor: bgColor }}
       >
         <Globe className="h-3.5 w-3.5 opacity-75 shrink-0" />
@@ -42,7 +57,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           style={{ color: textColor }}
         >
           {LANGUAGES.map((item) => (
-            <option key={item.code} value={item.code} className="bg-[#181512] text-white">
+            <option
+              key={item.code}
+              value={item.code}
+              style={{ backgroundColor: resolvedOptionBg, color: textColor }}
+            >
               {item.label}
             </option>
           ))}
@@ -53,7 +72,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   return (
     <div
-      className="inline-flex items-center rounded-lg border p-0.5 shrink-0"
+      className="inline-flex max-w-full flex-wrap items-center rounded-lg border p-0.5"
       role="group"
       aria-label="Language"
       style={{ borderColor, backgroundColor: bgColor }}
@@ -68,8 +87,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             className="rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
             style={
               active
-                ? { backgroundColor: accentColor, color: '#13110F', fontWeight: 600 }
-                : { color: textColor, opacity: 0.78 }
+                ? { backgroundColor: accentColor, color: activeTextColor, fontWeight: 600 }
+                : { color: textColor, opacity: 0.85 }
             }
           >
             {item.label}

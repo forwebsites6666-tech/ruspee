@@ -2,6 +2,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -17,13 +18,16 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
     background-color: #FFFFFF;
     color: #362115;
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -60,20 +64,61 @@
 /* Tasteful 3D-inspired layered frame depth (compositor-only hover lift) */
 .depth-frame {
   transform: perspective(1200px) translateZ(0);
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.28), 0 8px 20px -10px rgba(0, 0, 0, 0.14);
 }
 
-.depth-frame:hover {
-  transform: perspective(1200px) translateY(-3px) rotateX(0.6deg);
-  box-shadow: 0 32px 60px -20px rgba(0, 0, 0, 0.34), 0 12px 24px -10px rgba(0, 0, 0, 0.18);
-}
-
 .depth-card {
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.depth-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.16);
+/* Interactive button & nav-link polish */
+.btn-interactive {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.btn-interactive:active {
+  transform: scale(0.98);
+}
+
+.nav-link-underline {
+  position: relative;
+  transition: opacity 200ms ease;
+}
+
+.nav-link-underline::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .depth-frame:hover {
+    transform: perspective(1200px) translateY(-3px) rotateX(0.6deg);
+    box-shadow: 0 32px 60px -20px rgba(0, 0, 0, 0.34), 0 12px 24px -10px rgba(0, 0, 0, 0.18);
+  }
+
+  .depth-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.16);
+  }
+
+  .btn-interactive:hover {
+    transform: translateY(-1px);
+  }
+
+  .nav-link-underline:hover::after {
+    transform: scaleX(1);
+  }
 }

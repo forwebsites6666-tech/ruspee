@@ -5,11 +5,13 @@ import type { Language, SiteSettings } from '../types.ts';
 import { computeOpenStatus, sanitizeTelephoneHref } from '../utils/hours.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import { LanguageSelector } from './LanguageSelector.tsx';
+import { FadeSlideIn } from './MotionPrimitives.tsx';
 
 interface FooterProps {
   lang: Language;
   onChangeLang: (lang: Language) => void;
   settings: SiteSettings;
+  showGallery?: boolean;
   onNavigateHome: (sectionId?: string) => void;
   onNavigateMenu: () => void;
   onOpenAdmin: () => void;
@@ -19,6 +21,7 @@ export const Footer: React.FC<FooterProps> = ({
   lang,
   onChangeLang,
   settings,
+  showGallery = true,
   onNavigateHome,
   onNavigateMenu,
   onOpenAdmin,
@@ -36,11 +39,11 @@ export const Footer: React.FC<FooterProps> = ({
         color: colors.text,
       }}
     >
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand & Contact */}
-          <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center gap-3.5">
+          <FadeSlideIn delay={0.04} duration={0.65} className="md:col-span-5 space-y-4 min-w-0">
+            <div className="flex items-center gap-3.5 min-w-0">
               {settings.logoUrl && (
                 <BrandLogo
                   src={settings.logoUrl}
@@ -49,50 +52,50 @@ export const Footer: React.FC<FooterProps> = ({
                   customClassName="h-12 w-auto max-w-[160px] object-contain rounded-md"
                 />
               )}
-              <h2 className="font-display text-2xl font-semibold tracking-tight">
+              <h2 className="font-display text-2xl font-semibold tracking-tight break-words min-w-0">
                 {settings.businessName}
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed opacity-75">
+            <p className="max-w-sm text-sm leading-relaxed opacity-75 break-words">
               {footerTagline}
             </p>
 
             <div className="space-y-3 pt-2 text-sm">
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 min-w-0">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.accent }} />
-                <div>
-                  <p className="font-medium">{settings.address}</p>
-                  <p className="text-xs opacity-70">{settings.locationLine}</p>
+                <div className="min-w-0">
+                  <p className="font-medium break-words">{settings.address}</p>
+                  <p className="text-xs opacity-70 break-words">{settings.locationLine}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <Phone className="h-4 w-4 shrink-0" style={{ color: colors.accent }} />
                 <a
                   href={sanitizeTelephoneHref(settings.phone)}
                   dir="ltr"
-                  className="font-mono-tabular font-medium hover:underline"
+                  className="nav-link-underline font-mono-tabular font-medium break-all"
                 >
                   {settings.phone}
                 </a>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <Instagram className="h-4 w-4 shrink-0" style={{ color: colors.accent }} />
                 <a
                   href={settings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium hover:underline"
+                  className="nav-link-underline font-medium"
                 >
                   {t.footer.instagram}
                 </a>
               </div>
             </div>
-          </div>
+          </FadeSlideIn>
 
           {/* Opening Hours */}
-          <div className="md:col-span-4">
+          <FadeSlideIn delay={0.1} duration={0.65} className="md:col-span-4 min-w-0">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 shrink-0" style={{ color: colors.accent }} />
               <h3 className="text-sm font-semibold">{t.footer.openingHours}</h3>
@@ -106,20 +109,20 @@ export const Footer: React.FC<FooterProps> = ({
               {settings.openingHours.map((day) => (
                 <div
                   key={day.day}
-                  className="flex items-center justify-between border-b pb-1.5"
+                  className="flex items-center justify-between gap-3 border-b pb-1.5"
                   style={{ borderColor: colors.border }}
                 >
-                  <dt className="opacity-80">{t.days[day.day] || day.day}</dt>
-                  <dd dir="ltr" className="font-mono-tabular text-xs font-medium">
+                  <dt className="opacity-80 min-w-0 break-words">{t.days[day.day] || day.day}</dt>
+                  <dd dir="ltr" className="font-mono-tabular text-xs font-medium shrink-0">
                     {day.isOpen ? day.label : t.footer.closed}
                   </dd>
                 </div>
               ))}
             </dl>
-          </div>
+          </FadeSlideIn>
 
           {/* Navigation & Language */}
-          <div className="md:col-span-3 space-y-6">
+          <FadeSlideIn delay={0.16} duration={0.65} className="md:col-span-3 space-y-6 min-w-0">
             <div>
               <h3 className="text-sm font-semibold">{t.footer.navigation}</h3>
               <ul className="mt-4 space-y-2.5 text-sm opacity-80">
@@ -127,7 +130,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateHome()}
-                    className="hover:opacity-100 hover:underline underline-offset-4"
+                    className="nav-link-underline hover:opacity-100"
                   >
                     {t.nav.home}
                   </button>
@@ -136,7 +139,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateHome('about')}
-                    className="hover:opacity-100 hover:underline underline-offset-4"
+                    className="nav-link-underline hover:opacity-100"
                   >
                     {t.nav.about}
                   </button>
@@ -145,7 +148,7 @@ export const Footer: React.FC<FooterProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateHome('featured')}
-                    className="hover:opacity-100 hover:underline underline-offset-4"
+                    className="nav-link-underline hover:opacity-100"
                   >
                     {t.nav.featured}
                   </button>
@@ -154,20 +157,22 @@ export const Footer: React.FC<FooterProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateMenu}
-                    className="hover:opacity-100 hover:underline underline-offset-4"
+                    className="nav-link-underline hover:opacity-100"
                   >
                     {t.nav.fullMenu}
                   </button>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onNavigateHome('gallery')}
-                    className="hover:opacity-100 hover:underline underline-offset-4"
-                  >
-                    {t.nav.gallery}
-                  </button>
-                </li>
+                {showGallery && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateHome('gallery')}
+                      className="nav-link-underline hover:opacity-100"
+                    >
+                      {t.nav.gallery}
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
 
@@ -176,30 +181,34 @@ export const Footer: React.FC<FooterProps> = ({
                 lang={lang}
                 onChange={onChangeLang}
                 variant="buttons"
+                bgColor={colors.bg}
+                optionBgColor={colors.bg}
                 borderColor={colors.border}
                 textColor={colors.text}
                 accentColor={colors.accent}
               />
             </div>
-          </div>
+          </FadeSlideIn>
         </div>
 
         {/* Bottom bar with discreet Admin entry */}
-        <div
-          className="mt-12 flex flex-col gap-3 border-t pt-6 text-xs opacity-60 sm:flex-row sm:items-center sm:justify-between"
-          style={{ borderColor: colors.border }}
-        >
-          <p>
-            © {new Date().getFullYear()} {settings.businessName} · {settings.locationLine}
-          </p>
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="self-start sm:self-auto text-[11px] opacity-65 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+        <FadeSlideIn delay={0.2} duration={0.6}>
+          <div
+            className="mt-10 sm:mt-12 flex flex-col gap-3 border-t pt-6 text-xs opacity-60 sm:flex-row sm:items-center sm:justify-between"
+            style={{ borderColor: colors.border }}
           >
-            {t.footer.admin}
-          </button>
-        </div>
+            <p className="break-words">
+              © {new Date().getFullYear()} {settings.businessName} · {settings.locationLine}
+            </p>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="btn-interactive self-start sm:self-auto text-[11px] opacity-65 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {t.footer.admin}
+            </button>
+          </div>
+        </FadeSlideIn>
       </div>
     </footer>
   );

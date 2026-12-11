@@ -43,6 +43,8 @@ export interface UiTranslations {
     photoSingular: string;
     photoPlural: string;
     viewPhoto: string;
+    showMorePhotos: string;
+    hideMorePhotos: string;
   };
   fullMenu: {
     searchPlaceholder: string;
@@ -356,6 +358,8 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
       photoSingular: 'photo',
       photoPlural: 'photos',
       viewPhoto: 'View photo',
+      showMorePhotos: 'Show more photos',
+      hideMorePhotos: 'Hide extra photos',
     },
     fullMenu: {
       searchPlaceholder: 'Search dishes...',
@@ -690,6 +694,8 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
       photoSingular: 'photo',
       photoPlural: 'photos',
       viewPhoto: 'Voir la photo',
+      showMorePhotos: 'Voir plus de photos',
+      hideMorePhotos: 'Masquer les photos',
     },
     fullMenu: {
       searchPlaceholder: 'Rechercher un plat...',
@@ -1024,6 +1030,8 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
       photoSingular: 'صورة',
       photoPlural: 'صور',
       viewPhoto: 'عرض الصورة',
+      showMorePhotos: 'عرض المزيد من الصور',
+      hideMorePhotos: 'إخفاء الصور الإضافية',
     },
     fullMenu: {
       searchPlaceholder: 'ابحث عن طبق...',

@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { AboutSection, FeaturesSection, ReviewsHighlightsSection } from './components/AboutSection.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { AdminLogin } from './components/AdminLogin.tsx';
@@ -122,6 +123,19 @@ export default function App() {
     setLightboxIndex(index);
   }, []);
 
+  const effectiveHeroBg = (previewColors ?? siteData?.settings.colors)?.hero.bg;
+  const effectiveHeroText = (previewColors ?? siteData?.settings.colors)?.hero.text;
+
+  useEffect(() => {
+    if (route === 'admin' || !effectiveHeroBg || !effectiveHeroText) {
+      document.body.style.backgroundColor = '';
+      document.body.style.color = '';
+      return;
+    }
+    document.body.style.backgroundColor = effectiveHeroBg;
+    document.body.style.color = effectiveHeroText;
+  }, [route, effectiveHeroBg, effectiveHeroText]);
+
   const tApp = UI_TRANSLATIONS[lang].app;
 
   if (loading) {
@@ -200,13 +214,19 @@ export default function App() {
   const aboutSlots = siteData.decorativeSlots.filter((s) => s.section === 'about');
   const gallerySlots = siteData.decorativeSlots.filter((s) => s.section === 'gallery');
   const extraSlots = siteData.decorativeSlots.filter((s) => s.section === 'extra');
+  const hasGalleryImages =
+    gallerySlots.some((s) => Boolean(s.imageUrl)) ||
+    extraSlots.some((s) => Boolean(s.imageUrl)) ||
+    siteData.galleryImages.length > 0;
+  const showGallery = effectiveSettings.sectionVisibility.gallery && hasGalleryImages;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col">
       {isAdminAuthenticated && previewColors && (
-        <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex items-center justify-between gap-4">
+        <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <span>{tApp.previewBanner}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => navigateTo('admin')}
@@ -232,6 +252,7 @@ export default function App() {
         logoUrl={effectiveSettings.logoUrl}
         colors={effectiveSettings.colors.hero}
         activeView={route === 'menu' ? 'menu' : 'home'}
+        showGallery={showGallery}
         onNavigateHome={(sec) => navigateTo('home', sec)}
         onNavigateMenu={() => navigateTo('menu')}
       />
@@ -310,6 +331,7 @@ export default function App() {
         lang={lang}
         onChangeLang={setLang}
         settings={effectiveSettings}
+        showGallery={showGallery}
         onNavigateHome={(sec) => navigateTo('home', sec)}
         onNavigateMenu={() => navigateTo('menu')}
         onOpenAdmin={() => navigateTo('admin')}
@@ -322,6 +344,7 @@ export default function App() {
         onClose={() => setLightboxIndex(null)}
         onNavigate={(nextIdx) => setLightboxIndex(nextIdx)}
       />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
