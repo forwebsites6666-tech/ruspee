@@ -1,0 +1,327 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { AboutSection, FeaturesSection, ReviewsHighlightsSection } from './components/AboutSection.tsx';
+import { AdminDashboard } from './components/AdminDashboard.tsx';
+import { AdminLogin } from './components/AdminLogin.tsx';
+import { BrandLogo } from './components/BrandLogo.tsx';
+import { FeaturedMenuSection } from './components/FeaturedMenuSection.tsx';
+import { Footer } from './components/Footer.tsx';
+import { FullMenuPage } from './components/FullMenuPage.tsx';
+import { GallerySection } from './components/GallerySection.tsx';
+import { HeroSection } from './components/HeroSection.tsx';
+import { Lightbox, type LightboxItem } from './components/Lightbox.tsx';
+import { Navbar } from './components/Navbar.tsx';
+import { OFFICIAL_LOGO_URL } from './data/defaultSiteData.ts';
+import { UI_TRANSLATIONS } from './i18n/translations.ts';
+import type { Language, SiteData, ThemeColorsMap } from './types.ts';
+import { clearAuthToken, fetchSiteData } from './utils/api.ts';
+
+type AppRoute = 'home' | 'menu' | 'admin';
+
+const LANG_STORAGE_KEY = 'ruspees_lang';
+
+function resolveInitialLanguage(): Language {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'en' || saved === 'fr' || saved === 'ar') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'en';
+}
+
+function resolveRouteFromPath(pathname: string): AppRoute {
+  if (pathname.startsWith('/menu')) return 'menu';
+  if (pathname.startsWith('/admin')) return 'admin';
+  return 'home';
+}
+
+export default function App() {
+  const [lang, setLangState] = useState<Language>(() => resolveInitialLanguage());
+  const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromPath(window.location.pathname));
+  const [siteData, setSiteData] = useState<SiteData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [previewColors, setPreviewColors] = useState<ThemeColorsMap | null>(null);
+
+  const [lightboxItems, setLightboxItems] = useState<LightboxItem[]>([]);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const setLang = useCallback((nextLang: Language) => {
+    setLangState(nextLang);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
+  const loadSite = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const data = await fetchSiteData();
+      setSiteData(data);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Failed to load website data.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSite();
+  }, [loadSite]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(resolveRouteFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateTo = useCallback((nextRoute: AppRoute, sectionId?: string) => {
+    const targetPath = nextRoute === 'home' ? '/' : nextRoute === 'menu' ? '/menu' : '/admin';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setRoute(nextRoute);
+
+    if (nextRoute === 'home' && sectionId) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const openSingleLightbox = useCallback((url: string, title?: string, subtitle?: string) => {
+    setLightboxItems([{ url, title, subtitle }]);
+    setLightboxIndex(0);
+  }, []);
+
+  const openMultiLightbox = useCallback((items: LightboxItem[], index: number) => {
+    setLightboxItems(items);
+    setLightboxIndex(index);
+  }, []);
+
+  const tApp = UI_TRANSLATIONS[lang].app;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white text-[#362115] flex items-center justify-center p-6">
+        <div className="text-center space-y-3">
+          <BrandLogo src={OFFICIAL_LOGO_URL} alt="Ruspee's Ain Allah" circleClassName="h-14 w-14 mx-auto" />
+          <p className="font-display text-2xl font-semibold">Ruspee&apos;s Ain Allah</p>
+          <p className="text-xs text-[#362115]/65">{tApp.loading}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !siteData) {
+    return (
+      <div className="min-h-screen bg-[#F5EFE6] text-[#362115] flex items-center justify-center p-6">
+        <div className="max-w-md rounded-2xl border border-[#DFD1BD] bg-white p-8 text-center space-y-4">
+          <h1 className="font-display text-2xl font-semibold">{tApp.unableToLoad}</h1>
+          <p className="text-sm text-[#362115]/75">{loadError || 'Database connection error.'}</p>
+          <button
+            type="button"
+            onClick={loadSite}
+            className="rounded-lg bg-[#B91C1C] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            {tApp.retry}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (route === 'admin') {
+    if (!isAdminAuthenticated) {
+      return (
+        <AdminLogin
+          lang={lang}
+          onChangeLang={setLang}
+          businessName={siteData.settings.businessName}
+          logoUrl={siteData.settings.logoUrl}
+          onAuthenticated={() => setIsAdminAuthenticated(true)}
+          onCancel={() => {
+            setPreviewColors(null);
+            navigateTo('home');
+          }}
+        />
+      );
+    }
+
+    return (
+      <AdminDashboard
+        lang={lang}
+        onChangeLang={setLang}
+        siteData={siteData}
+        onUpdateSiteData={(updater) => {
+          setSiteData((prev) => (prev ? updater(prev) : prev));
+        }}
+        onLiveColorsPreview={(colors) => setPreviewColors(colors)}
+        onViewPublicHome={() => navigateTo('home')}
+        onViewPublicMenu={() => navigateTo('menu')}
+        onLogout={() => {
+          clearAuthToken();
+          setIsAdminAuthenticated(false);
+          setPreviewColors(null);
+          navigateTo('home');
+        }}
+      />
+    );
+  }
+
+  const effectiveSettings = previewColors
+    ? { ...siteData.settings, colors: previewColors }
+    : siteData.settings;
+
+  const heroSlots = siteData.decorativeSlots.filter((s) => s.section === 'hero');
+  const aboutSlots = siteData.decorativeSlots.filter((s) => s.section === 'about');
+  const gallerySlots = siteData.decorativeSlots.filter((s) => s.section === 'gallery');
+  const extraSlots = siteData.decorativeSlots.filter((s) => s.section === 'extra');
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isAdminAuthenticated && previewColors && (
+        <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex items-center justify-between gap-4">
+          <span>{tApp.previewBanner}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigateTo('admin')}
+              className="rounded bg-[#B91C1C] px-3 py-1 text-white"
+            >
+              {tApp.returnToAdmin}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewColors(null)}
+              className="rounded border border-[#FAF5EE]/35 px-2.5 py-1"
+            >
+              {tApp.discardPreview}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Navbar
+        lang={lang}
+        onChangeLang={setLang}
+        businessName={effectiveSettings.businessName}
+        logoUrl={effectiveSettings.logoUrl}
+        colors={effectiveSettings.colors.hero}
+        activeView={route === 'menu' ? 'menu' : 'home'}
+        onNavigateHome={(sec) => navigateTo('home', sec)}
+        onNavigateMenu={() => navigateTo('menu')}
+      />
+
+      {route === 'menu' ? (
+        <FullMenuPage
+          lang={lang}
+          settings={effectiveSettings}
+          categories={siteData.categories}
+          products={siteData.products}
+          onBackHome={() => navigateTo('home')}
+          onOpenLightbox={openSingleLightbox}
+        />
+      ) : (
+        <main className="flex-1">
+          <HeroSection
+            lang={lang}
+            settings={effectiveSettings}
+            heroSlots={heroSlots}
+            onOpenFullMenu={() => navigateTo('menu')}
+            onScrollToVisit={() => navigateTo('home', 'contact-footer')}
+            onOpenLightbox={openSingleLightbox}
+          />
+
+          {effectiveSettings.sectionOrder.map((secKey) => {
+            if (!effectiveSettings.sectionVisibility[secKey]) return null;
+            if (secKey === 'about') {
+              return (
+                <AboutSection
+                  key="about"
+                  lang={lang}
+                  settings={effectiveSettings}
+                  aboutSlots={aboutSlots}
+                  onOpenLightbox={openSingleLightbox}
+                />
+              );
+            }
+            if (secKey === 'features') {
+              return <FeaturesSection key="features" lang={lang} settings={effectiveSettings} />;
+            }
+            if (secKey === 'featured') {
+              return (
+                <FeaturedMenuSection
+                  key="featured"
+                  lang={lang}
+                  settings={effectiveSettings}
+                  categories={siteData.categories}
+                  products={siteData.products}
+                  onOpenFullMenu={() => navigateTo('menu')}
+                  onOpenLightbox={openSingleLightbox}
+                />
+              );
+            }
+            if (secKey === 'reviews') {
+              return <ReviewsHighlightsSection key="reviews" lang={lang} settings={effectiveSettings} />;
+            }
+            if (secKey === 'gallery') {
+              return (
+                <GallerySection
+                  key="gallery"
+                  lang={lang}
+                  settings={effectiveSettings}
+                  gallerySlots={gallerySlots}
+                  extraDecorativeSlots={extraSlots}
+                  galleryImages={siteData.galleryImages}
+                  onOpenGalleryLightbox={openMultiLightbox}
+                />
+              );
+            }
+            return null;
+          })}
+        </main>
+      )}
+
+      <Footer
+        lang={lang}
+        onChangeLang={setLang}
+        settings={effectiveSettings}
+        onNavigateHome={(sec) => navigateTo('home', sec)}
+        onNavigateMenu={() => navigateTo('menu')}
+        onOpenAdmin={() => navigateTo('admin')}
+      />
+
+      <Lightbox
+        lang={lang}
+        items={lightboxItems}
+        currentIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onNavigate={(nextIdx) => setLightboxIndex(nextIdx)}
+      />
+    </div>
+  );
+}

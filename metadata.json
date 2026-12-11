@@ -1,0 +1,6 @@
+{
+  "name": "Ruspee's",
+  "description": "Ruspee's Ain Allah in Dély Ibrahim, Algiers. Explore our signature rice bowls, noodles, crispy chicken, gallery, and opening hours.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
