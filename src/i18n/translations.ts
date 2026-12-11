@@ -283,6 +283,11 @@ export interface UiTranslations {
       saving: string;
       resetSection: string;
       livePreviewTitle: string;
+      liveSiteNotice: string;
+      currentColor: string;
+      unsavedBadge: string;
+      savedBadge: string;
+      galleryEmptyPreview: string;
       previewSampleHeading: string;
       previewSampleBody: string;
       primaryBtnSample: string;
@@ -520,7 +525,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         addSlotPlaceholder: 'e.g., Gallery Frame 5 or Terrace Photo',
         sectionLabel: 'Section',
         addSlotBtn: 'Add Slot',
-        secHero: 'Homepage Hero Background (Slot 1)',
+        secHero: 'Homepage / Hero Section (Slot 1)',
         secAbout: 'About Section (2 Slots)',
         secGallery: 'Gallery Decorative Frames (4+ Slots)',
         secExtra: 'Additional Decorative Slots',
@@ -605,7 +610,12 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         saveColorScheme: 'Save Color Scheme',
         saving: 'Saving...',
         resetSection: 'Reset Section',
-        livePreviewTitle: 'Live Section Preview',
+        livePreviewTitle: 'Live Website Preview',
+        liveSiteNotice: 'Actual website section — updates instantly as you edit',
+        currentColor: 'Current',
+        unsavedBadge: 'Unsaved changes',
+        savedBadge: 'Saved',
+        galleryEmptyPreview: 'No gallery photo uploaded yet — previewing card & accent colors.',
         previewSampleHeading: 'Preview',
         previewSampleBody: 'Preview of background, typography, accent highlights, card surfaces, and primary button contrast.',
         primaryBtnSample: 'Primary Button',
@@ -856,7 +866,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         addSlotPlaceholder: 'ex. Cadre Galerie 5 ou Photo Terrasse',
         sectionLabel: 'Section',
         addSlotBtn: 'Ajouter',
-        secHero: "Arrière-plan Accueil (Emplacement 1)",
+        secHero: "Section Accueil / Héro (Emplacement 1)",
         secAbout: 'Section À propos (2 Emplacements)',
         secGallery: 'Cadres Galerie Décoratifs (4+ Emplacements)',
         secExtra: 'Emplacements Décoratifs Supplémentaires',
@@ -941,7 +951,12 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         saveColorScheme: 'Enregistrer les couleurs',
         saving: 'Enregistrement...',
         resetSection: 'Réinitialiser la section',
-        livePreviewTitle: 'Aperçu en direct',
+        livePreviewTitle: 'Aperçu en direct du site',
+        liveSiteNotice: 'Section réelle du site — mise à jour instantanée',
+        currentColor: 'Actuelle',
+        unsavedBadge: 'Non enregistré',
+        savedBadge: 'Enregistré',
+        galleryEmptyPreview: 'Aucune photo importée — aperçu des couleurs des cartes.',
         previewSampleHeading: 'Aperçu',
         previewSampleBody: 'Aperçu du fond, du texte, de la couleur accent, des cartes et du contraste des boutons.',
         primaryBtnSample: 'Bouton Principal',
@@ -1192,7 +1207,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         addSlotPlaceholder: 'مثال: إطار المعرض 5 أو صورة الجلسة الخارجية',
         sectionLabel: 'القسم',
         addSlotBtn: 'إضافة موضع',
-        secHero: 'خلفية الصفحة الرئيسية (الموضع 1)',
+        secHero: 'القسم الرئيسي (الموضع 1)',
         secAbout: 'قسم من نحن (موضعان)',
         secGallery: 'إطارات المعرض التزيينية (4+ مواضع)',
         secExtra: 'مواضع تزيينية إضافية',
@@ -1277,7 +1292,12 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         saveColorScheme: 'حفظ الألوان',
         saving: 'جاري الحفظ...',
         resetSection: 'استعادة الافتراضي للقسم',
-        livePreviewTitle: 'معاينة القسم مباشرة',
+        livePreviewTitle: 'المعاينة المباشرة للموقع',
+        liveSiteNotice: 'القسم الفعلي من الموقع — يتحدث فوراً مع كل تعديل',
+        currentColor: 'الحالي',
+        unsavedBadge: 'غير محفوظ',
+        savedBadge: 'محفوظ',
+        galleryEmptyPreview: 'لا توجد صور مرفوعة بعد — معاينة ألوان البطاقات والتمييز.',
         previewSampleHeading: 'معاينة',
         previewSampleBody: 'معاينة الخلفية والنصوص ولون التمييز والبطاقات وتباين الأزرار.',
         primaryBtnSample: 'الزر الرئيسي',

@@ -14,6 +14,7 @@ interface GallerySectionProps {
   extraDecorativeSlots: DecorativeSlot[];
   galleryImages: GalleryImage[];
   onOpenGalleryLightbox: (items: LightboxItem[], index: number) => void;
+  previewMode?: boolean;
 }
 
 export const GallerySection: React.FC<GallerySectionProps> = ({
@@ -23,6 +24,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   extraDecorativeSlots,
   galleryImages,
   onOpenGalleryLightbox,
+  previewMode = false,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const colors = settings.colors.gallery;
@@ -35,8 +37,10 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
     (s): s is DecorativeSlot & { imageUrl: string } => Boolean(s.imageUrl)
   );
 
-  // If no decorative gallery images AND no additional gallery photos exist, omit the section cleanly
-  if (filledSlots.length === 0 && galleryImages.length === 0) {
+  const isEmptyGallery = filledSlots.length === 0 && galleryImages.length === 0;
+
+  // On the public website, omit the section cleanly if no images are uploaded
+  if (isEmptyGallery && !previewMode) {
     return null;
   }
 
@@ -95,6 +99,43 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
             </p>
           )}
         </FadeSlideIn>
+
+        {/* Admin Live Preview layout sample when no gallery photos have been uploaded yet */}
+        {isEmptyGallery && previewMode && (
+          <div className="mt-8 space-y-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {gallerySlots.slice(0, 4).map((slot, idx) => (
+                <div
+                  key={slot.id}
+                  className="flex aspect-[4/5] flex-col justify-between rounded-xl sm:rounded-2xl border p-4"
+                  style={{
+                    backgroundColor: colors.cardBg,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <span className="font-mono-tabular text-xs opacity-60" style={{ color: colors.accent }}>
+                    0{idx + 1}
+                  </span>
+                  <div>
+                    <p className="font-display text-sm font-semibold">{slot.label}</p>
+                    <p className="mt-1 text-xs opacity-70">{UI_TRANSLATIONS[lang].admin.design.galleryEmptyPreview}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-center">
+              <span
+                className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: colors.buttonBg,
+                  color: colors.buttonText,
+                }}
+              >
+                {t.showMorePhotos}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Initial Gallery Decorative Images (only slots with uploaded images are rendered) */}
         {filledSlots.length > 0 && (

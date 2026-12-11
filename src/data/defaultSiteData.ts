@@ -201,7 +201,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 export const DEFAULT_DECORATIVE_SLOTS: DecorativeSlot[] = [
-  { id: 'slot_hero_1', slotKey: 'hero_1', section: 'hero', label: 'Homepage Hero Background', imageUrl: null, caption: '', isCore: true, sortOrder: 1 },
+  { id: 'slot_hero_1', slotKey: 'hero_1', section: 'hero', label: 'Homepage Hero Photograph', imageUrl: null, caption: '', isCore: true, sortOrder: 1 },
   { id: 'slot_about_1', slotKey: 'about_1', section: 'about', label: 'About Section Photograph 1', imageUrl: null, caption: '', isCore: true, sortOrder: 2 },
   { id: 'slot_about_2', slotKey: 'about_2', section: 'about', label: 'About Section Photograph 2', imageUrl: null, caption: '', isCore: true, sortOrder: 3 },
   { id: 'slot_gallery_1', slotKey: 'gallery_1', section: 'gallery', label: 'Gallery Frame 1', imageUrl: null, caption: '', isCore: true, sortOrder: 4 },

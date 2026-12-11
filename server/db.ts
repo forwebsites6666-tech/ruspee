@@ -298,7 +298,7 @@ function seedInitialData(): void {
   const slotCount = (db.prepare('SELECT COUNT(*) as c FROM decorative_slots').get() as { c: number }).c;
   if (slotCount === 0) {
     const initialSlots: Array<Omit<DecorativeSlot, 'imageUrl'> & { imageUrl: string | null }> = [
-      { id: 'slot_hero_1', slotKey: 'hero_1', section: 'hero', label: 'Homepage Hero Background', imageUrl: null, caption: '', isCore: true, sortOrder: 1 },
+      { id: 'slot_hero_1', slotKey: 'hero_1', section: 'hero', label: 'Homepage Hero Photograph', imageUrl: null, caption: '', isCore: true, sortOrder: 1 },
       { id: 'slot_about_1', slotKey: 'about_1', section: 'about', label: 'About Section Photograph 1', imageUrl: null, caption: '', isCore: true, sortOrder: 2 },
       { id: 'slot_about_2', slotKey: 'about_2', section: 'about', label: 'About Section Photograph 2', imageUrl: null, caption: '', isCore: true, sortOrder: 3 },
       { id: 'slot_gallery_1', slotKey: 'gallery_1', section: 'gallery', label: 'Gallery Frame 1', imageUrl: null, caption: '', isCore: true, sortOrder: 4 },
@@ -937,6 +937,23 @@ function applyV5OfficialLogoAndHeroLabelMigration(): void {
 }
 
 applyV5OfficialLogoAndHeroLabelMigration();
+
+function applyV6HeroSlotLabelMigration(): void {
+  const migrationId = 'v6_hero_slot_photograph_label';
+  const already = db.prepare('SELECT id FROM db_migrations WHERE id = ?').get(migrationId);
+  if (already) return;
+
+  db.prepare(
+    "UPDATE decorative_slots SET label = 'Homepage Hero Photograph' WHERE id = 'slot_hero_1' AND label = 'Homepage Hero Background'"
+  ).run();
+
+  db.prepare('INSERT INTO db_migrations (id, applied_at) VALUES (?, ?)').run(
+    migrationId,
+    new Date().toISOString()
+  );
+}
+
+applyV6HeroSlotLabelMigration();
 
 export function getSiteSettings(): SiteSettings {
   const row = db.prepare('SELECT json_data FROM site_settings WHERE id = 1').get() as { json_data: string } | undefined;

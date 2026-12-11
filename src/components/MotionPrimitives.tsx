@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 
 export const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
@@ -7,6 +7,12 @@ export const SCROLL_VIEWPORT = {
   once: true,
   amount: 0.08,
 } as const;
+
+const PreviewMotionContext = createContext(false);
+
+export const InstantMotionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <PreviewMotionContext.Provider value={true}>{children}</PreviewMotionContext.Provider>
+);
 
 interface FadeSlideInProps {
   children: React.ReactNode;
@@ -26,8 +32,9 @@ export const FadeSlideIn: React.FC<FadeSlideInProps> = ({
   immediate = false,
 }) => {
   const prefersReduced = useReducedMotion();
+  const isInstantPreview = useContext(PreviewMotionContext);
 
-  if (prefersReduced) {
+  if (prefersReduced || isInstantPreview) {
     return <div className={className}>{children}</div>;
   }
 
@@ -73,8 +80,9 @@ export const RevealItem: React.FC<RevealItemProps> = ({
   immediate = false,
 }) => {
   const prefersReduced = useReducedMotion();
+  const isInstantPreview = useContext(PreviewMotionContext);
 
-  if (prefersReduced) {
+  if (prefersReduced || isInstantPreview) {
     return <div className={className}>{children}</div>;
   }
 
@@ -135,7 +143,8 @@ export const ParallaxLayer: React.FC<ParallaxLayerProps> = ({
   range = 16,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const canParallax = useCanUseParallax();
+  const isInstantPreview = useContext(PreviewMotionContext);
+  const canParallax = useCanUseParallax() && !isInstantPreview;
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],

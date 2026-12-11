@@ -27,7 +27,7 @@ interface AdminDashboardProps {
   onChangeLang: (lang: Language) => void;
   siteData: SiteData;
   onUpdateSiteData: (updater: (prev: SiteData) => SiteData) => void;
-  onLiveColorsPreview: (colors: ThemeColorsMap) => void;
+  onLiveColorsPreview: (colors: ThemeColorsMap | null) => void;
   onViewPublicHome: () => void;
   onViewPublicMenu: () => void;
   onLogout: () => void;
@@ -218,7 +218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {activeTab === 'design' && (
               <AdminDesignTab
                 lang={lang}
-                settings={siteData.settings}
+                siteData={siteData}
                 onSaved={(updated) => onUpdateSiteData((prev) => ({ ...prev, settings: updated }))}
                 onLivePreview={onLiveColorsPreview}
                 onPreviewSite={onViewPublicHome}
