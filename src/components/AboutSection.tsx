@@ -7,6 +7,7 @@ import {
   UI_TRANSLATIONS,
 } from '../i18n/translations.ts';
 import type { DecorativeSlot, Language, SiteSettings } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import { FadeSlideIn, ParallaxLayer, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
 
@@ -23,7 +24,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   aboutSlots,
   onOpenLightbox,
 }) => {
-  const colors = settings.colors.about;
+  const colors = getSectionThemeVars('about', settings.colors.about);
   const aboutText = getLocalizedField(settings, 'aboutText', lang);
   const aboutHeading = getLocalizedField(settings, 'aboutHeading', lang);
   const aboutSubheading = getLocalizedField(settings, 'aboutSubheading', lang);
@@ -132,7 +133,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 };
 
 export const FeaturesSection: React.FC<{ lang: Language; settings: SiteSettings }> = ({ lang, settings }) => {
-  const colors = settings.colors.about;
+  const colors = getSectionThemeVars('about', settings.colors.about);
   const t = UI_TRANSLATIONS[lang].about;
   return (
     <section
@@ -199,7 +200,7 @@ export const ReviewsHighlightsSection: React.FC<{ lang: Language; settings: Site
   lang,
   settings,
 }) => {
-  const colors = settings.colors.about;
+  const colors = getSectionThemeVars('about', settings.colors.about);
   const reviewsHeading = getLocalizedField(settings, 'reviewsHeading', lang);
   const reviewsSubheading = getLocalizedField(settings, 'reviewsSubheading', lang);
   return (

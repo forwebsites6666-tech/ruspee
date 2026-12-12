@@ -3,6 +3,7 @@ import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, SectionColors } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import { LanguageSelector } from './LanguageSelector.tsx';
 import { EASE_SMOOTH } from './MotionPrimitives.tsx';
@@ -24,13 +25,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onChangeLang,
   businessName,
   logoUrl,
-  colors,
+  colors: rawColors,
   activeView,
   showGallery = true,
   onNavigateHome,
   onNavigateMenu,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const colors = getSectionThemeVars('hero', rawColors);
   const t = UI_TRANSLATIONS[lang];
 
   const handleLinkClick = (sectionId?: string) => {

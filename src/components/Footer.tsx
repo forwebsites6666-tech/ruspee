@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, Instagram, MapPin, Phone } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, SiteSettings } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import { computeOpenStatus, sanitizeTelephoneHref } from '../utils/hours.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import { LanguageSelector } from './LanguageSelector.tsx';
@@ -26,7 +27,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateMenu,
   onOpenAdmin,
 }) => {
-  const colors = settings.colors.footer;
+  const colors = getSectionThemeVars('footer', settings.colors.footer);
   const t = UI_TRANSLATIONS[lang];
   const openStatus = computeOpenStatus(settings.openingHours, lang);
   const footerTagline = getLocalizedField(settings, 'footerTagline', lang);

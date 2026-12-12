@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, MenuCategory, MenuProduct, SiteSettings } from '../types.ts';
-import { getColorSchemeForBg, getContrastTextColor } from '../utils/colors.ts';
+import { getContrastTextColor, getSectionThemeVars } from '../utils/colors.ts';
 import { formatPriceOption } from '../utils/hours.ts';
 import { FadeSlideIn, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -24,9 +24,8 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
   onBackHome,
   onOpenLightbox,
 }) => {
-  const colors = settings.colors.fullMenu;
-  const activeAccentText = getContrastTextColor(colors.accent);
-  const searchInputScheme = getColorSchemeForBg(colors.cardBg);
+  const colors = getSectionThemeVars('fullMenu', settings.colors.fullMenu);
+  const activeAccentText = getContrastTextColor(settings.colors.fullMenu.accent);
   const t = UI_TRANSLATIONS[lang].fullMenu;
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
@@ -121,6 +120,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
               className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 opacity-50 ${
                 lang === 'ar' ? 'right-3.5' : 'left-3.5'
               }`}
+              style={{ color: colors.text }}
             />
             <input
               type="text"
@@ -135,7 +135,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                 backgroundColor: colors.cardBg,
                 borderColor: colors.border,
                 color: colors.text,
-                colorScheme: searchInputScheme,
+                colorScheme: 'only light',
               }}
             />
             {searchQuery && (
@@ -203,7 +203,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                 style={
                   selectedSubcategory === 'all'
                     ? { backgroundColor: colors.accent, color: activeAccentText }
-                    : { backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text }
+                    : { backgroundColor: colors.bg, border: `1px solid ${colors.border}`, color: colors.text }
                 }
               >
                 {t.allSubcategories}
@@ -218,7 +218,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                   style={
                     selectedSubcategory === sub
                       ? { backgroundColor: colors.accent, color: activeAccentText }
-                      : { backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text }
+                      : { backgroundColor: colors.bg, border: `1px solid ${colors.border}`, color: colors.text }
                   }
                 >
                   {sub}

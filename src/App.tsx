@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { AboutSection, FeaturesSection, ReviewsHighlightsSection } from './components/AboutSection.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
@@ -18,16 +17,16 @@ import { HeroSection } from './components/HeroSection.tsx';
 import { Lightbox, type LightboxItem } from './components/Lightbox.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { OFFICIAL_LOGO_URL } from './data/defaultSiteData.ts';
-import { auth } from './firebase.ts';
 import { UI_TRANSLATIONS } from './i18n/translations.ts';
-import type { Language, SiteData, ThemeColorsMap } from './types.ts';
+import type { AuthStatus, Language, SiteData, ThemeColorsMap } from './types.ts';
 import {
-  checkIsCurrentUserAdmin,
-  ensureAdminSeededInFirestore,
   fetchSiteData,
+  getAuthStatusApi,
+  hasAdminSessionToken,
   signOutAdmin,
+  subscribeToSiteUpdates,
 } from './utils/api.ts';
-import { applyPublicThemeVariables } from './utils/colors.ts';
+import { applyPublicThemeVariables, themeVar } from './utils/colors.ts';
 
 type AppRoute = 'home' | 'menu' | 'admin';
 
@@ -58,10 +57,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [authReady, setAuthReady] = useState(false);
-  const [signedInUser, setSignedInUser] = useState<{ uid: string; email: string | null } | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [previewColors, setPreviewColors] = useState<ThemeColorsMap | null>(null);
-  const seededThisSessionRef = useRef(false);
 
   const [lightboxItems, setLightboxItems] = useState<LightboxItem[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -80,6 +78,15 @@ export default function App() {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
+  const refreshSiteSilent = useCallback(async () => {
+    try {
+      const data = await fetchSiteData();
+      setSiteData(data);
+    } catch {
+      // Keep current rendered data on transient reconnect errors
+    }
+  }, []);
+
   const loadSite = useCallback(async () => {
     setLoading(true);
     setLoadError('');
@@ -95,34 +102,44 @@ export default function App() {
 
   useEffect(() => {
     loadSite();
-  }, [loadSite]);
+    const unsubscribe = subscribeToSiteUpdates(() => {
+      void refreshSiteSilent();
+    });
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshSiteSilent();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [loadSite, refreshSiteSilent]);
+
+  const refreshAuthStatus = useCallback(async () => {
+    try {
+      const status = await getAuthStatusApi();
+      setAuthStatus(status);
+      setIsAdminAuthenticated(Boolean(status.authenticated) && hasAdminSessionToken());
+    } catch {
+      setAuthStatus(null);
+      setIsAdminAuthenticated(false);
+    } finally {
+      setAuthReady(true);
+    }
+  }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setSignedInUser(null);
-        setIsAdminAuthenticated(false);
-        setAuthReady(true);
-        return;
-      }
-
-      setSignedInUser({ uid: user.uid, email: user.email });
-      const authorized = await checkIsCurrentUserAdmin();
-      setIsAdminAuthenticated(authorized);
-      setAuthReady(true);
-
-      if (authorized && !seededThisSessionRef.current) {
-        seededThisSessionRef.current = true;
-        try {
-          const seededData = await ensureAdminSeededInFirestore();
-          setSiteData(seededData);
-        } catch (err) {
-          console.error('Admin Firestore seed/sync check failed:', err);
-        }
-      }
-    });
-    return () => unsubscribe();
-  }, []);
+    if (route === 'admin') {
+      setAuthReady(false);
+      void refreshAuthStatus();
+    }
+  }, [route, refreshAuthStatus]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -163,9 +180,12 @@ export default function App() {
 
   const effectiveColors = route === 'admin' ? null : (previewColors ?? siteData?.settings.colors ?? null);
 
-  useEffect(() => {
-    applyPublicThemeVariables(effectiveColors, isAdminAuthenticated ? '#1B100A' : '#27170E');
-  }, [effectiveColors, isAdminAuthenticated]);
+  useLayoutEffect(() => {
+    applyPublicThemeVariables(
+      effectiveColors,
+      route === 'admin' ? (isAdminAuthenticated ? '#1B100A' : '#27170E') : '#FFFFFF'
+    );
+  }, [effectiveColors, isAdminAuthenticated, route]);
 
   const tApp = UI_TRANSLATIONS[lang].app;
 
@@ -173,7 +193,10 @@ export default function App() {
     return (
       <div
         className="public-site min-h-screen flex items-center justify-center p-6"
-        style={{ backgroundColor: '#FFFFFF', color: '#362115' }}
+        style={{
+          backgroundColor: themeVar('hero', 'bg', '#FFFFFF'),
+          color: themeVar('hero', 'text', '#362115'),
+        }}
       >
         <div className="text-center space-y-3">
           <BrandLogo src={OFFICIAL_LOGO_URL} alt="Ruspee's Ain Allah" circleClassName="h-14 w-14 mx-auto" />
@@ -186,14 +209,30 @@ export default function App() {
 
   if (loadError || !siteData) {
     return (
-      <div className="min-h-screen bg-[#F5EFE6] text-[#362115] flex items-center justify-center p-6">
-        <div className="max-w-md rounded-2xl border border-[#DFD1BD] bg-white p-8 text-center space-y-4">
+      <div
+        className="public-site min-h-screen flex items-center justify-center p-6"
+        style={{
+          backgroundColor: themeVar('about', 'bg', '#F5EFE6'),
+          color: themeVar('about', 'text', '#362115'),
+        }}
+      >
+        <div
+          className="max-w-md rounded-2xl border p-8 text-center space-y-4"
+          style={{
+            backgroundColor: themeVar('about', 'cardBg', '#FFFFFF'),
+            borderColor: themeVar('about', 'border', '#DFD1BD'),
+          }}
+        >
           <h1 className="font-display text-2xl font-semibold">{tApp.unableToLoad}</h1>
-          <p className="text-sm text-[#362115]/75">{loadError || 'Database connection error.'}</p>
+          <p className="text-sm opacity-75">{loadError || 'Database connection error.'}</p>
           <button
             type="button"
             onClick={loadSite}
-            className="rounded-lg bg-[#B91C1C] px-5 py-2.5 text-sm font-semibold text-white"
+            className="rounded-lg px-5 py-2.5 text-sm font-semibold"
+            style={{
+              backgroundColor: themeVar('hero', 'buttonBg', '#B91C1C'),
+              color: themeVar('hero', 'buttonText', '#FFFFFF'),
+            }}
           >
             {tApp.retry}
           </button>
@@ -211,15 +250,11 @@ export default function App() {
           businessName={siteData.settings.businessName}
           logoUrl={siteData.settings.logoUrl}
           authReady={authReady}
-          signedInUser={signedInUser}
-          onAuthenticated={async () => {
-            const authorized = await checkIsCurrentUserAdmin();
-            setIsAdminAuthenticated(authorized);
-            if (authorized && !seededThisSessionRef.current) {
-              seededThisSessionRef.current = true;
-              const seededData = await ensureAdminSeededInFirestore();
-              setSiteData(seededData);
-            }
+          authStatus={authStatus}
+          onAuthenticated={(nextStatus) => {
+            setAuthStatus(nextStatus);
+            setIsAdminAuthenticated(true);
+            setAuthReady(true);
           }}
           onCancel={() => {
             setPreviewColors(null);
@@ -234,16 +269,16 @@ export default function App() {
         lang={lang}
         onChangeLang={setLang}
         siteData={siteData}
+        authStatus={authStatus}
         onUpdateSiteData={(updater) => {
           setSiteData((prev) => (prev ? updater(prev) : prev));
         }}
         onLiveColorsPreview={(colors) => setPreviewColors(colors)}
         onViewPublicHome={() => navigateTo('home')}
         onViewPublicMenu={() => navigateTo('menu')}
-        onLogout={async () => {
-          await signOutAdmin();
+        onLogout={() => {
+          signOutAdmin();
           setIsAdminAuthenticated(false);
-          setSignedInUser(null);
           setPreviewColors(null);
           navigateTo('home');
         }}
@@ -268,127 +303,127 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="public-site min-h-screen flex flex-col">
-      {isAdminAuthenticated && previewColors && (
-        <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          <span>{tApp.previewBanner}</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigateTo('admin')}
-              className="rounded bg-[#B91C1C] px-3 py-1 text-white"
-            >
-              {tApp.returnToAdmin}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewColors(null)}
-              className="rounded border border-[#FAF5EE]/35 px-2.5 py-1"
-            >
-              {tApp.discardPreview}
-            </button>
+        {isAdminAuthenticated && previewColors && (
+          <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <span>{tApp.previewBanner}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigateTo('admin')}
+                className="rounded bg-[#B91C1C] px-3 py-1 text-white"
+              >
+                {tApp.returnToAdmin}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewColors(null)}
+                className="rounded border border-[#FAF5EE]/35 px-2.5 py-1"
+              >
+                {tApp.discardPreview}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <Navbar
-        lang={lang}
-        onChangeLang={setLang}
-        businessName={effectiveSettings.businessName}
-        logoUrl={effectiveSettings.logoUrl}
-        colors={effectiveSettings.colors.hero}
-        activeView={route === 'menu' ? 'menu' : 'home'}
-        showGallery={showGallery}
-        onNavigateHome={(sec) => navigateTo('home', sec)}
-        onNavigateMenu={() => navigateTo('menu')}
-      />
-
-      {route === 'menu' ? (
-        <FullMenuPage
+        <Navbar
           lang={lang}
-          settings={effectiveSettings}
-          categories={siteData.categories}
-          products={siteData.products}
-          onBackHome={() => navigateTo('home')}
-          onOpenLightbox={openSingleLightbox}
+          onChangeLang={setLang}
+          businessName={effectiveSettings.businessName}
+          logoUrl={effectiveSettings.logoUrl}
+          colors={effectiveSettings.colors.hero}
+          activeView={route === 'menu' ? 'menu' : 'home'}
+          showGallery={showGallery}
+          onNavigateHome={(sec) => navigateTo('home', sec)}
+          onNavigateMenu={() => navigateTo('menu')}
         />
-      ) : (
-        <main className="flex-1">
-          <HeroSection
+
+        {route === 'menu' ? (
+          <FullMenuPage
             lang={lang}
             settings={effectiveSettings}
-            heroSlots={heroSlots}
-            onOpenFullMenu={() => navigateTo('menu')}
-            onScrollToVisit={() => navigateTo('home', 'contact-footer')}
+            categories={siteData.categories}
+            products={siteData.products}
+            onBackHome={() => navigateTo('home')}
             onOpenLightbox={openSingleLightbox}
           />
+        ) : (
+          <main className="flex-1">
+            <HeroSection
+              lang={lang}
+              settings={effectiveSettings}
+              heroSlots={heroSlots}
+              onOpenFullMenu={() => navigateTo('menu')}
+              onScrollToVisit={() => navigateTo('home', 'contact-footer')}
+              onOpenLightbox={openSingleLightbox}
+            />
 
-          {effectiveSettings.sectionOrder.map((secKey) => {
-            if (!effectiveSettings.sectionVisibility[secKey]) return null;
-            if (secKey === 'about') {
-              return (
-                <AboutSection
-                  key="about"
-                  lang={lang}
-                  settings={effectiveSettings}
-                  aboutSlots={aboutSlots}
-                  onOpenLightbox={openSingleLightbox}
-                />
-              );
-            }
-            if (secKey === 'features') {
-              return <FeaturesSection key="features" lang={lang} settings={effectiveSettings} />;
-            }
-            if (secKey === 'featured') {
-              return (
-                <FeaturedMenuSection
-                  key="featured"
-                  lang={lang}
-                  settings={effectiveSettings}
-                  categories={siteData.categories}
-                  products={siteData.products}
-                  onOpenFullMenu={() => navigateTo('menu')}
-                  onOpenLightbox={openSingleLightbox}
-                />
-              );
-            }
-            if (secKey === 'reviews') {
-              return <ReviewsHighlightsSection key="reviews" lang={lang} settings={effectiveSettings} />;
-            }
-            if (secKey === 'gallery') {
-              return (
-                <GallerySection
-                  key="gallery"
-                  lang={lang}
-                  settings={effectiveSettings}
-                  gallerySlots={gallerySlots}
-                  extraDecorativeSlots={extraSlots}
-                  galleryImages={siteData.galleryImages}
-                  onOpenGalleryLightbox={openMultiLightbox}
-                />
-              );
-            }
-            return null;
-          })}
-        </main>
-      )}
+            {effectiveSettings.sectionOrder.map((secKey) => {
+              if (!effectiveSettings.sectionVisibility[secKey]) return null;
+              if (secKey === 'about') {
+                return (
+                  <AboutSection
+                    key="about"
+                    lang={lang}
+                    settings={effectiveSettings}
+                    aboutSlots={aboutSlots}
+                    onOpenLightbox={openSingleLightbox}
+                  />
+                );
+              }
+              if (secKey === 'features') {
+                return <FeaturesSection key="features" lang={lang} settings={effectiveSettings} />;
+              }
+              if (secKey === 'featured') {
+                return (
+                  <FeaturedMenuSection
+                    key="featured"
+                    lang={lang}
+                    settings={effectiveSettings}
+                    categories={siteData.categories}
+                    products={siteData.products}
+                    onOpenFullMenu={() => navigateTo('menu')}
+                    onOpenLightbox={openSingleLightbox}
+                  />
+                );
+              }
+              if (secKey === 'reviews') {
+                return <ReviewsHighlightsSection key="reviews" lang={lang} settings={effectiveSettings} />;
+              }
+              if (secKey === 'gallery') {
+                return (
+                  <GallerySection
+                    key="gallery"
+                    lang={lang}
+                    settings={effectiveSettings}
+                    gallerySlots={gallerySlots}
+                    extraDecorativeSlots={extraSlots}
+                    galleryImages={siteData.galleryImages}
+                    onOpenGalleryLightbox={openMultiLightbox}
+                  />
+                );
+              }
+              return null;
+            })}
+          </main>
+        )}
 
-      <Footer
-        lang={lang}
-        onChangeLang={setLang}
-        settings={effectiveSettings}
-        showGallery={showGallery}
-        onNavigateHome={(sec) => navigateTo('home', sec)}
-        onNavigateMenu={() => navigateTo('menu')}
-        onOpenAdmin={() => navigateTo('admin')}
-      />
+        <Footer
+          lang={lang}
+          onChangeLang={setLang}
+          settings={effectiveSettings}
+          showGallery={showGallery}
+          onNavigateHome={(sec) => navigateTo('home', sec)}
+          onNavigateMenu={() => navigateTo('menu')}
+          onOpenAdmin={() => navigateTo('admin')}
+        />
 
-      <Lightbox
-        lang={lang}
-        items={lightboxItems}
-        currentIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
-        onNavigate={(nextIdx) => setLightboxIndex(nextIdx)}
-      />
+        <Lightbox
+          lang={lang}
+          items={lightboxItems}
+          currentIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={(nextIdx) => setLightboxIndex(nextIdx)}
+        />
       </div>
     </MotionConfig>
   );

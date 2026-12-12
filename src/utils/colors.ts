@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { SectionColors, SectionKey, ThemeColorsMap } from '../types.ts';
 
 export const THEME_SECTION_KEYS: SectionKey[] = [
@@ -38,9 +39,47 @@ const FIELD_CSS_SUFFIX: Record<keyof SectionColors, string> = {
   border: 'border',
 };
 
-export function getContrastTextColor(hexColor: string): string {
-  const clean = hexColor.replace('#', '').trim();
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#FFFFFF';
+export function themeCssVarName(section: SectionKey, field: keyof SectionColors): string {
+  return `--ruspee-${SECTION_CSS_PREFIX[section]}-${FIELD_CSS_SUFFIX[field]}`;
+}
+
+export function themeVar(
+  section: SectionKey,
+  field: keyof SectionColors,
+  fallbackHex?: string
+): string {
+  const varName = themeCssVarName(section, field);
+  return fallbackHex ? `var(${varName}, ${fallbackHex})` : `var(${varName})`;
+}
+
+export function getSectionThemeVars(section: SectionKey, fallback?: SectionColors): SectionColors {
+  return {
+    bg: themeVar(section, 'bg', fallback?.bg),
+    text: themeVar(section, 'text', fallback?.text),
+    accent: themeVar(section, 'accent', fallback?.accent),
+    buttonBg: themeVar(section, 'buttonBg', fallback?.buttonBg),
+    buttonText: themeVar(section, 'buttonText', fallback?.buttonText),
+    cardBg: themeVar(section, 'cardBg', fallback?.cardBg),
+    border: themeVar(section, 'border', fallback?.border),
+  };
+}
+
+export function buildThemeCssVarsStyle(colors: ThemeColorsMap): React.CSSProperties {
+  const vars: Record<string, string> = {};
+  for (const section of THEME_SECTION_KEYS) {
+    const palette = colors[section];
+    if (!palette) continue;
+    for (const field of THEME_COLOR_FIELDS) {
+      vars[themeCssVarName(section, field)] = palette[field];
+    }
+  }
+  return vars as React.CSSProperties;
+}
+
+export function getContrastTextColor(colorValue: string): string {
+  const match = colorValue.match(/#([0-9a-fA-F]{6})/);
+  if (!match) return '#FFFFFF';
+  const clean = match[1];
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
@@ -70,7 +109,7 @@ function updateMetaThemeColor(color: string): void {
  */
 export function applyPublicThemeVariables(
   colors: ThemeColorsMap | null,
-  adminFallbackBg = '#1B100A'
+  fallbackMetaColor = '#FFFFFF'
 ): void {
   if (typeof document === 'undefined') return;
   const rootEl = document.documentElement;
@@ -79,14 +118,14 @@ export function applyPublicThemeVariables(
   if (!colors) {
     for (const section of THEME_SECTION_KEYS) {
       for (const field of THEME_COLOR_FIELDS) {
-        rootEl.style.removeProperty(`--ruspee-${SECTION_CSS_PREFIX[section]}-${FIELD_CSS_SUFFIX[field]}`);
+        rootEl.style.removeProperty(themeCssVarName(section, field));
       }
     }
     rootEl.style.backgroundColor = '';
     rootEl.style.color = '';
     bodyEl.style.backgroundColor = '';
     bodyEl.style.color = '';
-    updateMetaThemeColor(adminFallbackBg);
+    updateMetaThemeColor(fallbackMetaColor);
     return;
   }
 
@@ -94,16 +133,13 @@ export function applyPublicThemeVariables(
     const palette = colors[section];
     if (!palette) continue;
     for (const field of THEME_COLOR_FIELDS) {
-      rootEl.style.setProperty(
-        `--ruspee-${SECTION_CSS_PREFIX[section]}-${FIELD_CSS_SUFFIX[field]}`,
-        palette[field]
-      );
+      rootEl.style.setProperty(themeCssVarName(section, field), palette[field]);
     }
   }
 
-  rootEl.style.backgroundColor = colors.hero.bg;
-  rootEl.style.color = colors.hero.text;
-  bodyEl.style.backgroundColor = colors.hero.bg;
-  bodyEl.style.color = colors.hero.text;
+  rootEl.style.backgroundColor = themeVar('hero', 'bg', colors.hero.bg);
+  rootEl.style.color = themeVar('hero', 'text', colors.hero.text);
+  bodyEl.style.backgroundColor = themeVar('hero', 'bg', colors.hero.bg);
+  bodyEl.style.color = themeVar('hero', 'text', colors.hero.text);
   updateMetaThemeColor(colors.hero.bg);
 }

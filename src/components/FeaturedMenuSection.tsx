@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, MenuCategory, MenuProduct, SiteSettings } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import { formatPriceOption } from '../utils/hours.ts';
 import { FadeSlideIn, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -23,7 +24,7 @@ export const FeaturedMenuSection: React.FC<FeaturedMenuSectionProps> = ({
   onOpenFullMenu,
   onOpenLightbox,
 }) => {
-  const colors = settings.colors.featured;
+  const colors = getSectionThemeVars('featured', settings.colors.featured);
   const t = UI_TRANSLATIONS[lang].featured;
   const featuredProducts = products.filter((p) => p.featured);
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));

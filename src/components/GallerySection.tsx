@@ -3,6 +3,7 @@ import { ChevronDown, Expand } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { DecorativeSlot, GalleryImage, Language, SiteSettings } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import type { LightboxItem } from './Lightbox.tsx';
 import { EASE_SMOOTH, FadeSlideIn, ParallaxLayer, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -27,7 +28,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
   previewMode = false,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const colors = settings.colors.gallery;
+  const colors = getSectionThemeVars('gallery', settings.colors.gallery);
   const t = UI_TRANSLATIONS[lang].gallery;
 
   const gallerySubheading = getLocalizedField(settings, 'gallerySubheading', lang);
@@ -165,7 +166,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover transition-transform duration-500 ease-out sm:group-hover:scale-[1.04]"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-100 sm:opacity-0 transition-opacity duration-200 sm:group-hover:opacity-100 flex items-end justify-between p-2.5 sm:p-4">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 flex items-end justify-between p-2.5 sm:p-4">
                         <span className="text-[11px] sm:text-xs font-medium text-white truncate pr-2">
                           {slot.caption || slot.label}
                         </span>
@@ -257,7 +258,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                               referrerPolicy="no-referrer"
                               className="h-full w-full object-cover transition-transform duration-500 ease-out sm:group-hover:scale-[1.04]"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-100 sm:opacity-0 transition-opacity duration-200 sm:group-hover:opacity-100 flex items-end justify-between p-2.5 sm:p-3">
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 flex items-end justify-between p-2.5 sm:p-3">
                               <span className="text-[11px] sm:text-xs font-medium text-white truncate pr-2">
                                 {img.caption || t.viewPhoto}
                               </span>

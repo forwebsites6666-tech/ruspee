@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Clock, MapPin, Phone } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { DecorativeSlot, Language, SiteSettings } from '../types.ts';
+import { getSectionThemeVars } from '../utils/colors.ts';
 import { computeOpenStatus, sanitizeTelephoneHref } from '../utils/hours.ts';
 import { FadeSlideIn, ParallaxLayer, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -23,7 +24,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onScrollToVisit,
   onOpenLightbox,
 }) => {
-  const colors = settings.colors.hero;
+  const colors = getSectionThemeVars('hero', settings.colors.hero);
   const t = UI_TRANSLATIONS[lang].hero;
   const openStatus = computeOpenStatus(settings.openingHours, lang);
   const filledHeroSlots = heroSlots.filter(
@@ -108,7 +109,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   className="btn-interactive inline-flex max-w-full items-center justify-center gap-2 rounded-lg border px-5 py-3 text-sm font-medium text-center sm:whitespace-nowrap"
                   style={{
                     borderColor: colors.border,
-                    backgroundColor: 'transparent',
+                    backgroundColor: colors.bg,
                     color: colors.text,
                   }}
                 >

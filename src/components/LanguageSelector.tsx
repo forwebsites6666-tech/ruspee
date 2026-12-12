@@ -1,7 +1,7 @@
-import React from 'react';
-import { Globe } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Globe } from 'lucide-react';
 import type { Language } from '../types.ts';
-import { getColorSchemeForBg, getContrastTextColor } from '../utils/colors.ts';
+import { getContrastTextColor } from '../utils/colors.ts';
 
 interface LanguageSelectorProps {
   lang: Language;
@@ -12,6 +12,7 @@ interface LanguageSelectorProps {
   optionBgColor?: string;
   accentColor?: string;
   variant?: 'compact' | 'buttons';
+  surface?: 'public' | 'admin';
 }
 
 const LANGUAGES: Array<{ code: Language; label: string }> = [
@@ -29,35 +30,100 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   optionBgColor,
   accentColor = '#B91C1C',
   variant = 'buttons',
+  surface = 'public',
 }) => {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const resolvedOptionBg = optionBgColor || (bgColor !== 'transparent' ? bgColor : '#FFFFFF');
   const activeTextColor = getContrastTextColor(accentColor);
-  const selectColorScheme = getColorSchemeForBg(resolvedOptionBg);
+  const currentLangLabel = LANGUAGES.find((item) => item.code === lang)?.label ?? 'English';
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   if (variant === 'compact') {
     return (
       <div
-        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs shrink-0"
-        style={{ borderColor, color: textColor, backgroundColor: bgColor }}
+        ref={menuRef}
+        className="relative inline-block shrink-0"
+        style={{ colorScheme: surface === 'admin' ? 'dark' : 'only light' }}
       >
-        <Globe className="h-3.5 w-3.5 opacity-75 shrink-0" style={{ color: textColor }} />
-        <select
-          value={lang}
-          onChange={(e) => onChange(e.target.value as Language)}
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
           aria-label="Language"
-          className="bg-transparent text-xs font-medium focus:outline-none cursor-pointer"
-          style={{ color: textColor, backgroundColor: 'transparent', colorScheme: selectColorScheme }}
+          className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+          style={{
+            borderColor,
+            color: textColor,
+            backgroundColor: resolvedOptionBg,
+          }}
         >
-          {LANGUAGES.map((item) => (
-            <option
-              key={item.code}
-              value={item.code}
-              style={{ backgroundColor: resolvedOptionBg, color: textColor }}
-            >
-              {item.label}
-            </option>
-          ))}
-        </select>
+          <Globe className="h-3.5 w-3.5 opacity-80 shrink-0" style={{ color: textColor }} />
+          <span>{currentLangLabel}</span>
+          <ChevronDown
+            className={`h-3 w-3 opacity-75 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            style={{ color: textColor }}
+          />
+        </button>
+
+        {open && (
+          <div
+            role="listbox"
+            aria-label="Language options"
+            className="absolute end-0 mt-1.5 min-w-[132px] overflow-hidden rounded-lg border p-1 shadow-lg z-50"
+            style={{
+              backgroundColor: resolvedOptionBg,
+              borderColor,
+              color: textColor,
+            }}
+          >
+            {LANGUAGES.map((item) => {
+              const active = lang === item.code;
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(item.code);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs font-medium transition-colors"
+                  style={
+                    active
+                      ? { backgroundColor: accentColor, color: activeTextColor, fontWeight: 600 }
+                      : { backgroundColor: resolvedOptionBg, color: textColor }
+                  }
+                >
+                  <span>{item.label}</span>
+                  {active && <Check className="h-3 w-3 shrink-0" style={{ color: activeTextColor }} />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }
@@ -80,7 +146,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             style={
               active
                 ? { backgroundColor: accentColor, color: activeTextColor, fontWeight: 600 }
-                : { backgroundColor: 'transparent', color: textColor, opacity: 0.85 }
+                : { backgroundColor: bgColor, color: textColor, opacity: 0.85 }
             }
           >
             {item.label}

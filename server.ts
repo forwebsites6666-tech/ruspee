@@ -3,10 +3,41 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
+import {
+  changeAdminPassword,
+  checkAuthRateLimit,
+  clearAuthRateLimit,
+  getAuthStatus,
+  loginWithAdminPassword,
+  requireAdminAuth,
+  setupInitialAdminPassword,
+  verifySessionToken,
+} from './server/auth.ts';
+import {
+  addCategory,
+  addDecorativeSlot,
+  addGalleryImage,
+  addProduct,
+  clearDecorativeGallery,
+  clearGalleryImages,
+  deleteCategory,
+  deleteDecorativeSlot,
+  deleteGalleryImage,
+  deleteProduct,
+  getLegacyMediaFile,
+  getSiteData,
+  reorderCategories,
+  reorderGalleryImages,
+  reorderProducts,
+  updateCategory,
+  updateDecorativeSlot,
+  updateGalleryImage,
+  updateProduct,
+  updateSiteSettings,
+} from './server/db.ts';
+import type { DecorativeSlotSection } from './src/types.ts';
 
 const PORT = 3000;
-const PRIMARY_ADMIN_EMAIL = 'forwebsites6666@gmail.com';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const UPLOAD_SCOPES = ['decorative', 'products', 'gallery', 'branding'] as const;
@@ -18,162 +49,345 @@ for (const scope of UPLOAD_SCOPES) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '25mb' }));
 
-// Static serving for uploaded images with nosniff security header
+// --- Live Cross-Device Updates (SSE) ---
+const sseClients = new Set<express.Response>();
+
+function broadcastSiteUpdate(reason: string): void {
+  const payload = JSON.stringify({ reason, ts: Date.now() });
+  for (const client of sseClients) {
+    try {
+      client.write(`event: site-updated\ndata: ${payload}\n\n`);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+setInterval(() => {
+  for (const client of sseClients) {
+    try {
+      client.write(': ping\n\n');
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}, 25000).unref();
+
+app.get('/api/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+  sseClients.add(res);
+  req.on('close', () => {
+    sseClients.delete(res);
+  });
+});
+
+// --- Static Uploads (with nosniff + legacy SQLite media_files fallback) ---
 app.use('/uploads', (_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   next();
 });
 app.use('/uploads', express.static(UPLOADS_DIR));
-app.use('/uploads', (_req, res) => {
-  res.status(404).json({ error: 'Uploaded image not found.' });
-});
-
-// Cached Google SecureToken public keys for verifying Firebase Auth ID tokens
-let cachedCerts: { keys: Record<string, string>; expiresAt: number } = {
-  keys: {},
-  expiresAt: 0,
-};
-
-async function getFirebasePublicKeys(): Promise<Record<string, string>> {
-  if (Date.now() < cachedCerts.expiresAt && Object.keys(cachedCerts.keys).length > 0) {
-    return cachedCerts.keys;
-  }
-  const resp = await fetch(
-    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
-  );
-  if (!resp.ok) {
-    throw new Error('Unable to fetch Firebase token verification certificates.');
-  }
-  const cacheControl = resp.headers.get('cache-control') || '';
-  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/);
-  const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
-  const keys = (await resp.json()) as Record<string, string>;
-  cachedCerts = {
-    keys,
-    expiresAt: Date.now() + Math.max(60, maxAgeSec) * 1000,
-  };
-  return keys;
-}
-
-interface VerifiedFirebaseUser {
-  uid: string;
-  email: string;
-  idToken: string;
-}
-
-function decodeBase64Url(segment: string): Buffer {
-  const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
-  return Buffer.from(normalized + pad, 'base64');
-}
-
-async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseUser | null> {
-  const parts = idToken.split('.');
-  if (parts.length !== 3) return null;
-  const [headerB64, payloadB64, sigB64] = parts;
-
-  let header: { alg?: string; kid?: string };
-  let payload: {
-    aud?: string;
-    iss?: string;
-    sub?: string;
-    exp?: number;
-    iat?: number;
-    email?: string;
-    email_verified?: boolean;
-  };
-  try {
-    header = JSON.parse(decodeBase64Url(headerB64).toString('utf8'));
-    payload = JSON.parse(decodeBase64Url(payloadB64).toString('utf8'));
-  } catch {
-    return null;
-  }
-
-  if (header.alg !== 'RS256' || !header.kid) return null;
-  const keys = await getFirebasePublicKeys();
-  const cert = keys[header.kid];
-  if (!cert) return null;
-
-  const verifier = crypto.createVerify('RSA-SHA256');
-  verifier.update(`${headerB64}.${payloadB64}`);
-  verifier.end();
-  const validSig = verifier.verify(cert, decodeBase64Url(sigB64));
-  if (!validSig) return null;
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const expectedIss = `https://securetoken.google.com/${firebaseConfig.projectId}`;
-  if (
-    payload.aud !== firebaseConfig.projectId ||
-    payload.iss !== expectedIss ||
-    !payload.sub ||
-    typeof payload.exp !== 'number' ||
-    payload.exp <= nowSec ||
-    typeof payload.iat !== 'number' ||
-    payload.iat > nowSec + 300 ||
-    payload.email_verified !== true ||
-    typeof payload.email !== 'string'
-  ) {
-    return null;
-  }
-
-  return {
-    uid: payload.sub,
-    email: payload.email.toLowerCase(),
-    idToken,
-  };
-}
-
-async function isAuthorizedFirebaseAdmin(user: VerifiedFirebaseUser): Promise<boolean> {
-  if (user.email === PRIMARY_ADMIN_EMAIL.toLowerCase()) {
-    return true;
-  }
-  const dbId = encodeURIComponent(firebaseConfig.firestoreDatabaseId || '(default)');
-  const uid = encodeURIComponent(user.uid);
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-    firebaseConfig.projectId
-  )}/databases/${dbId}/documents/admins/${uid}`;
-
-  try {
-    const resp = await fetch(url, {
-      headers: { Authorization: `Bearer ${user.idToken}` },
-    });
-    return resp.ok;
-  } catch {
-    return false;
-  }
-}
-
-async function requireFirebaseAdmin(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction
-): Promise<void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required.' });
+app.get('/uploads/:scope/:filename', (req, res) => {
+  const { scope, filename } = req.params;
+  if (!UPLOAD_SCOPES.includes(scope as UploadScope) || !/^[0-9a-zA-Z_.-]+$/.test(filename)) {
+    res.status(404).json({ error: 'Uploaded image not found.' });
     return;
   }
-  const token = authHeader.slice('Bearer '.length).trim();
-  try {
-    const verified = await verifyFirebaseIdToken(token);
-    if (!verified) {
-      res.status(401).json({ error: 'Invalid or expired Firebase ID token.' });
-      return;
+  const legacy = getLegacyMediaFile(scope, filename);
+  if (!legacy) {
+    res.status(404).json({ error: 'Uploaded image not found.' });
+    return;
+  }
+  res.setHeader('Content-Type', legacy.mimeType);
+  res.send(legacy.data);
+});
+
+function removeLocalUploadFile(url: string | null | undefined): void {
+  if (!url || !url.startsWith('/uploads/')) return;
+  const match = url.match(/^\/uploads\/(decorative|products|gallery|branding)\/([0-9a-zA-Z_-]+\.(jpg|jpeg|png|webp|gif|avif))$/i);
+  if (!match) return;
+  const scope = match[1] as UploadScope;
+  const filename = path.basename(match[2]);
+  const scopeDir = path.resolve(UPLOADS_DIR, scope);
+  const targetPath = path.resolve(scopeDir, filename);
+  if (targetPath.startsWith(scopeDir + path.sep) && fs.existsSync(targetPath)) {
+    try {
+      fs.unlinkSync(targetPath);
+    } catch {
+      // Non-fatal cleanup
     }
-    const allowed = await isAuthorizedFirebaseAdmin(verified);
-    if (!allowed) {
-      res.status(403).json({ error: 'Account is not authorized as an administrator.' });
-      return;
-    }
-    next();
-  } catch {
-    res.status(401).json({ error: 'Unable to verify Firebase credentials.' });
   }
 }
 
+// --- Public Site Payload ---
+app.get('/api/site', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json(getSiteData());
+});
+
+// --- Password-Only Admin Authentication ---
+app.get('/api/admin/auth/status', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const status = getAuthStatus();
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '';
+  const authenticated = token ? verifySessionToken(token) : false;
+  res.json({
+    configured: status.configured,
+    envManaged: status.envManaged,
+    authenticated,
+  });
+});
+
+app.post('/api/admin/auth/setup', (req, res) => {
+  const clientIp = req.ip || 'unknown';
+  if (!checkAuthRateLimit(clientIp)) {
+    res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+    return;
+  }
+  try {
+    const result = setupInitialAdminPassword(req.body?.password);
+    clearAuthRateLimit(clientIp);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to set admin password.' });
+  }
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const clientIp = req.ip || 'unknown';
+  if (!checkAuthRateLimit(clientIp)) {
+    res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes and try again.' });
+    return;
+  }
+  try {
+    const result = loginWithAdminPassword(req.body?.password);
+    clearAuthRateLimit(clientIp);
+    res.json(result);
+  } catch (err) {
+    res.status(401).json({ error: err instanceof Error ? err.message : 'Incorrect password.' });
+  }
+});
+
+app.post('/api/admin/auth/change-password', requireAdminAuth, (req, res) => {
+  try {
+    const result = changeAdminPassword(req.body?.currentPassword, req.body?.newPassword);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to change password.' });
+  }
+});
+
+// --- Admin Settings & Theme ---
+app.put('/api/admin/settings', requireAdminAuth, (req, res) => {
+  try {
+    const { settings, removedUploadUrl } = updateSiteSettings(req.body ?? {});
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('settings');
+    res.json(settings);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save settings.' });
+  }
+});
+
+// --- Decorative Slots ---
+app.post('/api/admin/decorative-slots', requireAdminAuth, (req, res) => {
+  try {
+    const slots = addDecorativeSlot(req.body?.section as DecorativeSlotSection, req.body?.label);
+    broadcastSiteUpdate('decorative');
+    res.json(slots);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to add decorative slot.' });
+  }
+});
+
+app.put('/api/admin/decorative-slots/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { slots, removedUploadUrl } = updateDecorativeSlot(req.params.id, req.body ?? {});
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('decorative');
+    res.json(slots);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update decorative slot.' });
+  }
+});
+
+app.delete('/api/admin/decorative-slots/:id', requireAdminAuth, (req, res) => {
+  try {
+    const removeSlot = req.query.removeSlot === 'true';
+    const { slots, removedUploadUrl } = deleteDecorativeSlot(req.params.id, removeSlot);
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('decorative');
+    res.json(slots);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete decorative slot.' });
+  }
+});
+
+app.post('/api/admin/decorative-slots/clear-gallery', requireAdminAuth, (_req, res) => {
+  try {
+    const { slots, removedUploadUrls } = clearDecorativeGallery();
+    removedUploadUrls.forEach(removeLocalUploadFile);
+    broadcastSiteUpdate('decorative');
+    res.json(slots);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to clear decorative gallery.' });
+  }
+});
+
+// --- Menu Categories ---
+app.post('/api/admin/categories', requireAdminAuth, (req, res) => {
+  try {
+    const categories = addCategory(req.body?.name, req.body?.description ?? '');
+    broadcastSiteUpdate('categories');
+    res.json(categories);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to add category.' });
+  }
+});
+
+app.put('/api/admin/categories/:id', requireAdminAuth, (req, res) => {
+  try {
+    const categories = updateCategory(req.params.id, req.body?.name, req.body?.description ?? '');
+    broadcastSiteUpdate('categories');
+    res.json(categories);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update category.' });
+  }
+});
+
+app.delete('/api/admin/categories/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { categories, products, removedUploadUrls } = deleteCategory(req.params.id);
+    removedUploadUrls.forEach(removeLocalUploadFile);
+    broadcastSiteUpdate('categories');
+    res.json({ categories, products });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete category.' });
+  }
+});
+
+app.post('/api/admin/categories/reorder', requireAdminAuth, (req, res) => {
+  try {
+    const orderedIds = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+    const categories = reorderCategories(orderedIds);
+    broadcastSiteUpdate('categories');
+    res.json(categories);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to reorder categories.' });
+  }
+});
+
+// --- Menu Products ---
+app.post('/api/admin/products', requireAdminAuth, (req, res) => {
+  try {
+    const products = addProduct(req.body ?? {});
+    broadcastSiteUpdate('products');
+    res.json(products);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to add product.' });
+  }
+});
+
+app.put('/api/admin/products/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { products, removedUploadUrl } = updateProduct(req.params.id, req.body ?? {});
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('products');
+    res.json(products);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update product.' });
+  }
+});
+
+app.delete('/api/admin/products/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { products, removedUploadUrl } = deleteProduct(req.params.id);
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('products');
+    res.json(products);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete product.' });
+  }
+});
+
+app.post('/api/admin/products/reorder', requireAdminAuth, (req, res) => {
+  try {
+    const orderedIds = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+    const products = reorderProducts(orderedIds);
+    broadcastSiteUpdate('products');
+    res.json(products);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to reorder products.' });
+  }
+});
+
+// --- Additional Gallery Images ---
+app.post('/api/admin/gallery', requireAdminAuth, (req, res) => {
+  try {
+    const images = addGalleryImage(req.body?.imageUrl, req.body?.caption ?? '');
+    broadcastSiteUpdate('gallery');
+    res.json(images);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to add gallery photo.' });
+  }
+});
+
+app.put('/api/admin/gallery/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { images, removedUploadUrl } = updateGalleryImage(req.params.id, req.body ?? {});
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('gallery');
+    res.json(images);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update gallery photo.' });
+  }
+});
+
+app.delete('/api/admin/gallery/:id', requireAdminAuth, (req, res) => {
+  try {
+    const { images, removedUploadUrl } = deleteGalleryImage(req.params.id);
+    removeLocalUploadFile(removedUploadUrl);
+    broadcastSiteUpdate('gallery');
+    res.json(images);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to delete gallery photo.' });
+  }
+});
+
+app.delete('/api/admin/gallery', requireAdminAuth, (_req, res) => {
+  try {
+    const { images, removedUploadUrls } = clearGalleryImages();
+    removedUploadUrls.forEach(removeLocalUploadFile);
+    broadcastSiteUpdate('gallery');
+    res.json(images);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to clear gallery.' });
+  }
+});
+
+app.post('/api/admin/gallery/reorder', requireAdminAuth, (req, res) => {
+  try {
+    const orderedIds = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+    const images = reorderGalleryImages(orderedIds);
+    broadcastSiteUpdate('gallery');
+    res.json(images);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to reorder gallery.' });
+  }
+});
+
+// --- Scoped Image Upload ---
 const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -195,8 +409,7 @@ function detectImageExtFromBuffer(buf: Buffer): string | null {
   return null;
 }
 
-// Authenticated admin image upload (strictly scoped to decorative | products | gallery | branding)
-app.post('/api/admin/upload', requireFirebaseAdmin, (req, res) => {
+app.post('/api/admin/upload', requireAdminAuth, (req, res) => {
   const scope = req.body?.scope as UploadScope;
   const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.toLowerCase() : '';
   const dataBase64 = typeof req.body?.dataBase64 === 'string' ? req.body.dataBase64 : '';
@@ -236,24 +449,13 @@ app.post('/api/admin/upload', requireFirebaseAdmin, (req, res) => {
   res.json({ url: `/uploads/${scope}/${filename}` });
 });
 
-app.delete('/api/admin/upload', requireFirebaseAdmin, (req, res) => {
+app.delete('/api/admin/upload', requireAdminAuth, (req, res) => {
   const url = typeof req.body?.url === 'string' ? req.body.url : '';
-  const match = url.match(/^\/uploads\/(decorative|products|gallery|branding)\/([0-9a-zA-Z_-]+\.(jpg|jpeg|png|webp|gif|avif))$/i);
-  if (!match) {
+  if (!/^\/uploads\/(decorative|products|gallery|branding)\/[0-9a-zA-Z_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(url)) {
     res.status(400).json({ error: 'Invalid upload path.' });
     return;
   }
-  const scope = match[1] as UploadScope;
-  const filename = path.basename(match[2]);
-  const scopeDir = path.resolve(UPLOADS_DIR, scope);
-  const targetPath = path.resolve(scopeDir, filename);
-  if (targetPath.startsWith(scopeDir + path.sep) && fs.existsSync(targetPath)) {
-    try {
-      fs.unlinkSync(targetPath);
-    } catch {
-      // Non-fatal
-    }
-  }
+  removeLocalUploadFile(url);
   res.json({ deleted: true });
 });
 
@@ -269,12 +471,23 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get('*', (req, res) => {
       if (req.path.startsWith('/uploads/') || req.path.startsWith('/api/')) {
         res.status(404).end();
         return;
       }
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

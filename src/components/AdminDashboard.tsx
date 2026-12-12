@@ -10,7 +10,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { UI_TRANSLATIONS } from '../i18n/translations.ts';
-import type { Language, SiteData, ThemeColorsMap } from '../types.ts';
+import type { AuthStatus, Language, SiteData, ThemeColorsMap } from '../types.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import { LanguageSelector } from './LanguageSelector.tsx';
 import { AdminDecorativeTab } from './admin/AdminDecorativeTab.tsx';
@@ -26,6 +26,7 @@ interface AdminDashboardProps {
   lang: Language;
   onChangeLang: (lang: Language) => void;
   siteData: SiteData;
+  authStatus: AuthStatus | null;
   onUpdateSiteData: (updater: (prev: SiteData) => SiteData) => void;
   onLiveColorsPreview: (colors: ThemeColorsMap | null) => void;
   onViewPublicHome: () => void;
@@ -37,6 +38,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   lang,
   onChangeLang,
   siteData,
+  authStatus,
   onUpdateSiteData,
   onLiveColorsPreview,
   onViewPublicHome,
@@ -95,6 +97,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               lang={lang}
               onChange={onChangeLang}
               variant="compact"
+              surface="admin"
               optionBgColor="#27170E"
               borderColor="#4E3121"
               textColor="#FAF5EE"
@@ -231,6 +234,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {activeTab === 'password' && (
               <AdminPasswordTab
                 lang={lang}
+                authStatus={authStatus}
                 onLogout={onLogout}
                 onError={handleError}
                 onSuccess={handleSuccess}

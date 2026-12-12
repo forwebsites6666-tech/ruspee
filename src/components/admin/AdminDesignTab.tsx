@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, RotateCcw, Save } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
+import { DEFAULT_SITE_SETTINGS } from '../../data/defaultSiteData.ts';
 import { UI_TRANSLATIONS } from '../../i18n/translations.ts';
 import type {
   Language,
@@ -11,6 +12,11 @@ import type {
   ThemeColorsMap,
 } from '../../types.ts';
 import { updateSettingsApi } from '../../utils/api.ts';
+import {
+  THEME_COLOR_FIELDS,
+  THEME_SECTION_KEYS,
+  buildThemeCssVarsStyle,
+} from '../../utils/colors.ts';
 import { AboutSection, FeaturesSection, ReviewsHighlightsSection } from '../AboutSection.tsx';
 import { FeaturedMenuSection } from '../FeaturedMenuSection.tsx';
 import { Footer } from '../Footer.tsx';
@@ -30,77 +36,13 @@ interface AdminDesignTabProps {
   onSuccess: (msg: string) => void;
 }
 
-const SECTION_KEYS: SectionKey[] = ['hero', 'about', 'featured', 'gallery', 'fullMenu', 'footer'];
-
-const COLOR_FIELD_KEYS: Array<keyof SectionColors> = [
-  'bg',
-  'text',
-  'accent',
-  'buttonBg',
-  'buttonText',
-  'cardBg',
-  'border',
-];
+const SECTION_KEYS: SectionKey[] = THEME_SECTION_KEYS;
+const COLOR_FIELD_KEYS: Array<keyof SectionColors> = THEME_COLOR_FIELDS;
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const DESKTOP_PREVIEW_WIDTH = 1120;
 
-const DEFAULT_SECTION_PALETTE: ThemeColorsMap = {
-  hero: {
-    bg: '#FFFFFF',
-    text: '#362115',
-    accent: '#B91C1C',
-    buttonBg: '#B91C1C',
-    buttonText: '#FFFFFF',
-    cardBg: '#F5EFE6',
-    border: '#E5D8C6',
-  },
-  about: {
-    bg: '#F5EFE6',
-    text: '#362115',
-    accent: '#B91C1C',
-    buttonBg: '#362115',
-    buttonText: '#FFFFFF',
-    cardBg: '#FFFFFF',
-    border: '#DFD1BD',
-  },
-  featured: {
-    bg: '#FFFFFF',
-    text: '#362115',
-    accent: '#B91C1C',
-    buttonBg: '#B91C1C',
-    buttonText: '#FFFFFF',
-    cardBg: '#F9F5EE',
-    border: '#E5D8C6',
-  },
-  gallery: {
-    bg: '#362115',
-    text: '#FAF5EE',
-    accent: '#F26B5E',
-    buttonBg: '#B91C1C',
-    buttonText: '#FFFFFF',
-    cardBg: '#462C1D',
-    border: '#5C3D2B',
-  },
-  fullMenu: {
-    bg: '#FFFFFF',
-    text: '#362115',
-    accent: '#B91C1C',
-    buttonBg: '#362115',
-    buttonText: '#FFFFFF',
-    cardBg: '#F8F3EB',
-    border: '#E5D8C6',
-  },
-  footer: {
-    bg: '#27170E',
-    text: '#F5EFE6',
-    accent: '#F26B5E',
-    buttonBg: '#B91C1C',
-    buttonText: '#FFFFFF',
-    cardBg: '#341F13',
-    border: '#442A1B',
-  },
-};
+const DEFAULT_SECTION_PALETTE: ThemeColorsMap = DEFAULT_SITE_SETTINGS.colors;
 
 function sanitizeThemeColors(draft: ThemeColorsMap, fallback: ThemeColorsMap): ThemeColorsMap {
   const result = {} as ThemeColorsMap;
@@ -208,6 +150,11 @@ export const AdminDesignTab: React.FC<AdminDesignTabProps> = ({
       colors: resolvedPreviewColors,
     }),
     [settings, resolvedPreviewColors]
+  );
+
+  const previewCssVars = useMemo(
+    () => buildThemeCssVarsStyle(resolvedPreviewColors),
+    [resolvedPreviewColors]
   );
 
   const heroSlots = useMemo(() => decorativeSlots.filter((s) => s.section === 'hero'), [decorativeSlots]);
@@ -560,15 +507,16 @@ export const AdminDesignTab: React.FC<AdminDesignTabProps> = ({
                 ref={previewInnerRef}
                 dir={lang === 'ar' ? 'rtl' : 'ltr'}
                 className="public-site"
-                style={
-                  isDesktopViewport
+                style={{
+                  ...previewCssVars,
+                  ...(isDesktopViewport
                     ? {
                         width: `${DESKTOP_PREVIEW_WIDTH}px`,
                         transform: `scale(${scale})`,
                         transformOrigin: 'top left',
                       }
-                    : { width: '100%' }
-                }
+                    : { width: '100%' }),
+                }}
               >
                 <MotionConfig reducedMotion="user">
                   <InstantMotionProvider>{renderSectionPreview()}</InstantMotionProvider>

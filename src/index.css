@@ -2,12 +2,59 @@
 
 @layer base {
   :root {
-    color-scheme: light only;
+    color-scheme: only light;
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Shared public theme custom properties (single source of truth across all viewports) */
     --ruspee-hero-bg: #FFFFFF;
     --ruspee-hero-text: #362115;
+    --ruspee-hero-accent: #B91C1C;
+    --ruspee-hero-button-bg: #B91C1C;
+    --ruspee-hero-button-text: #FFFFFF;
+    --ruspee-hero-card-bg: #F5EFE6;
+    --ruspee-hero-border: #E5D8C6;
+
+    --ruspee-about-bg: #F5EFE6;
+    --ruspee-about-text: #362115;
+    --ruspee-about-accent: #B91C1C;
+    --ruspee-about-button-bg: #362115;
+    --ruspee-about-button-text: #FFFFFF;
+    --ruspee-about-card-bg: #FFFFFF;
+    --ruspee-about-border: #DFD1BD;
+
+    --ruspee-featured-bg: #FFFFFF;
+    --ruspee-featured-text: #362115;
+    --ruspee-featured-accent: #B91C1C;
+    --ruspee-featured-button-bg: #B91C1C;
+    --ruspee-featured-button-text: #FFFFFF;
+    --ruspee-featured-card-bg: #F9F5EE;
+    --ruspee-featured-border: #E5D8C6;
+
+    --ruspee-gallery-bg: #362115;
+    --ruspee-gallery-text: #FAF5EE;
+    --ruspee-gallery-accent: #F26B5E;
+    --ruspee-gallery-button-bg: #B91C1C;
+    --ruspee-gallery-button-text: #FFFFFF;
+    --ruspee-gallery-card-bg: #462C1D;
+    --ruspee-gallery-border: #5C3D2B;
+
+    --ruspee-full-menu-bg: #FFFFFF;
+    --ruspee-full-menu-text: #362115;
+    --ruspee-full-menu-accent: #B91C1C;
+    --ruspee-full-menu-button-bg: #362115;
+    --ruspee-full-menu-button-text: #FFFFFF;
+    --ruspee-full-menu-card-bg: #F8F3EB;
+    --ruspee-full-menu-border: #E5D8C6;
+
+    --ruspee-footer-bg: #27170E;
+    --ruspee-footer-text: #F5EFE6;
+    --ruspee-footer-accent: #F26B5E;
+    --ruspee-footer-button-bg: #B91C1C;
+    --ruspee-footer-button-text: #FFFFFF;
+    --ruspee-footer-card-bg: #341F13;
+    --ruspee-footer-border: #442A1B;
   }
 
   html[dir='rtl'] {
@@ -16,7 +63,8 @@
   }
 
   html {
-    color-scheme: light only;
+    color-scheme: only light;
+    forced-color-adjust: none;
     scroll-behavior: smooth;
     font-family: var(--font-sans);
     background-color: var(--ruspee-hero-bg, #FFFFFF);
@@ -31,21 +79,26 @@
 
   body {
     margin: 0;
+    color-scheme: only light;
+    forced-color-adjust: none;
     background-color: var(--ruspee-hero-bg, #FFFFFF);
     color: var(--ruspee-hero-text, #362115);
     max-width: 100%;
     overflow-x: clip;
   }
 
-  .public-site {
-    color-scheme: light only;
+  .public-site,
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after,
+  .admin-surface .public-site,
+  .admin-surface .public-site * {
+    color-scheme: only light;
+    forced-color-adjust: none;
   }
 
-  .public-site button,
-  .public-site input,
-  .public-site select,
-  .public-site textarea {
-    color-scheme: light only;
+  .public-site button {
+    color: inherit;
   }
 
   .public-site input::placeholder,
