@@ -75,6 +75,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href={sanitizeTelephoneHref(settings.phone)}
                   dir="ltr"
                   className="nav-link-underline font-mono-tabular font-medium break-all"
+                  style={{ color: colors.text }}
                 >
                   {settings.phone}
                 </a>
@@ -87,6 +88,7 @@ export const Footer: React.FC<FooterProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="nav-link-underline font-medium"
+                  style={{ color: colors.text }}
                 >
                   {t.footer.instagram}
                 </a>
@@ -131,6 +133,7 @@ export const Footer: React.FC<FooterProps> = ({
                     type="button"
                     onClick={() => onNavigateHome()}
                     className="nav-link-underline hover:opacity-100"
+                    style={{ color: colors.text }}
                   >
                     {t.nav.home}
                   </button>
@@ -140,6 +143,7 @@ export const Footer: React.FC<FooterProps> = ({
                     type="button"
                     onClick={() => onNavigateHome('about')}
                     className="nav-link-underline hover:opacity-100"
+                    style={{ color: colors.text }}
                   >
                     {t.nav.about}
                   </button>
@@ -149,6 +153,7 @@ export const Footer: React.FC<FooterProps> = ({
                     type="button"
                     onClick={() => onNavigateHome('featured')}
                     className="nav-link-underline hover:opacity-100"
+                    style={{ color: colors.text }}
                   >
                     {t.nav.featured}
                   </button>
@@ -158,6 +163,7 @@ export const Footer: React.FC<FooterProps> = ({
                     type="button"
                     onClick={onNavigateMenu}
                     className="nav-link-underline hover:opacity-100"
+                    style={{ color: colors.text }}
                   >
                     {t.nav.fullMenu}
                   </button>
@@ -168,6 +174,7 @@ export const Footer: React.FC<FooterProps> = ({
                       type="button"
                       onClick={() => onNavigateHome('gallery')}
                       className="nav-link-underline hover:opacity-100"
+                      style={{ color: colors.text }}
                     >
                       {t.nav.gallery}
                     </button>
@@ -204,6 +211,7 @@ export const Footer: React.FC<FooterProps> = ({
               type="button"
               onClick={onOpenAdmin}
               className="btn-interactive self-start sm:self-auto text-[11px] opacity-65 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{ color: colors.text }}
             >
               {t.footer.admin}
             </button>

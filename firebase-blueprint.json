@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized restaurant administrator granted write access to site configuration, menu, and media metadata.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email of the administrator.",
+          "maxLength": 254
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "UID of the administrator who added this entry.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["email", "addedBy", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public restaurant branding, copy, opening hours, section visibility/ordering, localized EN/FR/AR copy, and per-section color palette.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "locationLine": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "priceRange": { "type": "string", "maxLength": 120 },
+        "heroEyebrow": { "type": "string", "maxLength": 120 },
+        "heroTitle": { "type": "string", "maxLength": 240 },
+        "heroIntro": { "type": "string", "maxLength": 1000 },
+        "heroPrimaryButtonText": { "type": "string", "maxLength": 80 },
+        "heroSecondaryButtonText": { "type": "string", "maxLength": 80 },
+        "aboutHeading": { "type": "string", "maxLength": 200 },
+        "aboutSubheading": { "type": "string", "maxLength": 120 },
+        "aboutText": { "type": "string", "maxLength": 4000 },
+        "featuredHeading": { "type": "string", "maxLength": 200 },
+        "featuredSubheading": { "type": "string", "maxLength": 120 },
+        "featuredButtonText": { "type": "string", "maxLength": 80 },
+        "reviewsHeading": { "type": "string", "maxLength": 200 },
+        "reviewsSubheading": { "type": "string", "maxLength": 120 },
+        "galleryHeading": { "type": "string", "maxLength": 200 },
+        "gallerySubheading": { "type": "string", "maxLength": 120 },
+        "fullMenuHeading": { "type": "string", "maxLength": 200 },
+        "fullMenuSubheading": { "type": "string", "maxLength": 240 },
+        "fullMenuBackText": { "type": "string", "maxLength": 80 },
+        "footerTagline": { "type": "string", "maxLength": 400 },
+        "openingHours": { "type": "array", "description": "7-day opening hours list." },
+        "featureGroups": { "type": "array", "description": "Amenities and service feature groups." },
+        "reviewHighlights": { "type": "array", "description": "Guest impression highlight cards." },
+        "sectionVisibility": { "type": "object", "description": "Boolean visibility flags per homepage section." },
+        "sectionOrder": { "type": "array", "description": "Ordered list of reorderable homepage section keys." },
+        "colors": { "type": "object", "description": "Per-section HEX color tokens for hero, about, featured, gallery, fullMenu, and footer." },
+        "localizedContent": { "type": "object", "description": "Optional French and Arabic copy overrides." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "businessName",
+        "locationLine",
+        "address",
+        "phone",
+        "instagramUrl",
+        "priceRange",
+        "openingHours",
+        "featureGroups",
+        "reviewHighlights",
+        "sectionVisibility",
+        "sectionOrder",
+        "colors",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "DecorativeSlot": {
+      "title": "DecorativeSlot",
+      "description": "Image placement slot for Homepage Hero, About, Gallery, or extra decorative frames.",
+      "type": "object",
+      "properties": {
+        "slotKey": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "section": { "type": "string", "enum": ["hero", "about", "gallery", "extra"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "caption": { "type": "string", "maxLength": 240 },
+        "isCore": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotKey", "section", "label", "caption", "isCore", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "Ordered menu category header displayed on the Full Menu page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MenuProduct": {
+      "title": "MenuProduct",
+      "description": "Menu item linked to a MenuCategory with optional subcategory, DZD pricing tiers, and optional image URL.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subcategory": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "optionsNote": { "type": "string", "maxLength": 240 },
+        "prices": { "type": "array", "description": "Bounded list (max 20) of size/price options." },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "subcategory", "name", "description", "optionsNote", "prices", "featured", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "GalleryImage": {
+      "title": "GalleryImage",
+      "description": "Additional restaurant gallery photo with optional caption and display order.",
+      "type": "object",
+      "properties": {
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "caption": { "type": "string", "maxLength": 240 },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "caption", "sortOrder", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts keyed by Firebase Auth UID."
+    },
+    "/site/settings": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Singleton site settings, copy, hours, section order, and color theme."
+    },
+    "/decorativeSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/DecorativeSlot" },
+      "description": "Decorative photograph slots for homepage sections."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Ordered menu categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/MenuProduct" },
+      "description": "Menu products linked to categories."
+    },
+    "/galleryImages/{imageId}": {
+      "schema": { "$ref": "#/entities/GalleryImage" },
+      "description": "Ordered expandable gallery photographs."
+    }
+  }
+}

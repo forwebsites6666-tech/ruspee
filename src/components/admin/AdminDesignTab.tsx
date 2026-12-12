@@ -559,6 +559,7 @@ export const AdminDesignTab: React.FC<AdminDesignTabProps> = ({
               <div
                 ref={previewInnerRef}
                 dir={lang === 'ar' ? 'rtl' : 'ltr'}
+                className="public-site"
                 style={
                   isDesktopViewport
                     ? {

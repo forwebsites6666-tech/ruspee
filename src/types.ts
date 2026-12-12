@@ -163,7 +163,9 @@ export interface SiteData {
 
 export type SiteDataSettings = SiteSettings;
 
-export interface AuthStatus {
-  configured: boolean;
-  envManaged: boolean;
+export interface AdminUserRecord {
+  uid: string;
+  email: string;
+  addedBy: string;
+  createdAt?: string;
 }

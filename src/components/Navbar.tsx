@@ -87,6 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => handleLinkClick('about')}
               className="nav-link-underline whitespace-nowrap shrink-0 opacity-85 hover:opacity-100"
+              style={{ color: colors.text }}
             >
               {t.nav.about}
             </button>
@@ -94,6 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => handleLinkClick('featured')}
               className="nav-link-underline whitespace-nowrap shrink-0 opacity-85 hover:opacity-100"
+              style={{ color: colors.text }}
             >
               {t.nav.featured}
             </button>
@@ -102,6 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleLinkClick('gallery')}
                 className="nav-link-underline whitespace-nowrap shrink-0 opacity-85 hover:opacity-100"
+                style={{ color: colors.text }}
               >
                 {t.nav.gallery}
               </button>
@@ -110,6 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => handleLinkClick('contact-footer')}
               className="nav-link-underline whitespace-nowrap shrink-0 opacity-85 hover:opacity-100"
+              style={{ color: colors.text }}
             >
               {t.nav.visit}
             </button>
@@ -206,14 +210,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => handleLinkClick('about')}
-                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg"
+                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg opacity-85 hover:opacity-100 transition-opacity"
+                style={{ color: colors.text }}
               >
                 {t.nav.about}
               </button>
               <button
                 type="button"
                 onClick={() => handleLinkClick('featured')}
-                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg"
+                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg opacity-85 hover:opacity-100 transition-opacity"
+                style={{ color: colors.text }}
               >
                 {t.nav.featured}
               </button>
@@ -221,7 +227,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLinkClick('gallery')}
-                  className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg"
+                  className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg opacity-85 hover:opacity-100 transition-opacity"
+                  style={{ color: colors.text }}
                 >
                   {t.nav.gallery}
                 </button>
@@ -229,7 +236,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => handleLinkClick('contact-footer')}
-                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg"
+                className="block w-full text-start py-2.5 px-2 text-sm font-medium rounded-lg opacity-85 hover:opacity-100 transition-opacity"
+                style={{ color: colors.text }}
               >
                 {t.nav.visit}
               </button>

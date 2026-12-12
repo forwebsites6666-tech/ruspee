@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { getLocalizedField, UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language, MenuCategory, MenuProduct, SiteSettings } from '../types.ts';
+import { getColorSchemeForBg, getContrastTextColor } from '../utils/colors.ts';
 import { formatPriceOption } from '../utils/hours.ts';
 import { FadeSlideIn, RevealItem } from './MotionPrimitives.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -24,6 +25,8 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
   onOpenLightbox,
 }) => {
   const colors = settings.colors.fullMenu;
+  const activeAccentText = getContrastTextColor(colors.accent);
+  const searchInputScheme = getColorSchemeForBg(colors.cardBg);
   const t = UI_TRANSLATIONS[lang].fullMenu;
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
@@ -88,6 +91,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
             type="button"
             onClick={onBackHome}
             className="btn-interactive inline-flex items-center gap-2 text-sm font-medium opacity-75 transition-opacity hover:opacity-100"
+            style={{ color: colors.text }}
           >
             <ArrowLeft className={`h-4 w-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
             <span>{fullMenuBackText}</span>
@@ -131,6 +135,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                 backgroundColor: colors.cardBg,
                 borderColor: colors.border,
                 color: colors.text,
+                colorScheme: searchInputScheme,
               }}
             />
             {searchQuery && (
@@ -141,6 +146,7 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                 className={`btn-interactive absolute top-1/2 -translate-y-1/2 rounded p-1 opacity-60 hover:opacity-100 ${
                   lang === 'ar' ? 'left-2.5' : 'right-2.5'
                 }`}
+                style={{ color: colors.text }}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -196,8 +202,8 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                 className="btn-interactive max-w-full rounded-md px-3 py-1 text-xs font-medium sm:whitespace-nowrap"
                 style={
                   selectedSubcategory === 'all'
-                    ? { backgroundColor: colors.accent, color: '#FFFFFF' }
-                    : { border: `1px solid ${colors.border}`, color: colors.text }
+                    ? { backgroundColor: colors.accent, color: activeAccentText }
+                    : { backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text }
                 }
               >
                 {t.allSubcategories}
@@ -211,8 +217,8 @@ export const FullMenuPage: React.FC<FullMenuPageProps> = ({
                   className="btn-interactive max-w-full rounded-md px-3 py-1 text-xs font-medium text-left sm:whitespace-nowrap break-words"
                   style={
                     selectedSubcategory === sub
-                      ? { backgroundColor: colors.accent, color: '#FFFFFF' }
-                      : { border: `1px solid ${colors.border}`, color: colors.text }
+                      ? { backgroundColor: colors.accent, color: activeAccentText }
+                      : { backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text }
                   }
                 >
                   {sub}

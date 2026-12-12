@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { MotionConfig } from 'motion/react';
 import { AboutSection, FeaturesSection, ReviewsHighlightsSection } from './components/AboutSection.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
@@ -17,9 +18,16 @@ import { HeroSection } from './components/HeroSection.tsx';
 import { Lightbox, type LightboxItem } from './components/Lightbox.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { OFFICIAL_LOGO_URL } from './data/defaultSiteData.ts';
+import { auth } from './firebase.ts';
 import { UI_TRANSLATIONS } from './i18n/translations.ts';
 import type { Language, SiteData, ThemeColorsMap } from './types.ts';
-import { clearAuthToken, fetchSiteData } from './utils/api.ts';
+import {
+  checkIsCurrentUserAdmin,
+  ensureAdminSeededInFirestore,
+  fetchSiteData,
+  signOutAdmin,
+} from './utils/api.ts';
+import { applyPublicThemeVariables } from './utils/colors.ts';
 
 type AppRoute = 'home' | 'menu' | 'admin';
 
@@ -49,8 +57,11 @@ export default function App() {
   const [siteData, setSiteData] = useState<SiteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [signedInUser, setSignedInUser] = useState<{ uid: string; email: string | null } | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [previewColors, setPreviewColors] = useState<ThemeColorsMap | null>(null);
+  const seededThisSessionRef = useRef(false);
 
   const [lightboxItems, setLightboxItems] = useState<LightboxItem[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -85,6 +96,33 @@ export default function App() {
   useEffect(() => {
     loadSite();
   }, [loadSite]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setSignedInUser(null);
+        setIsAdminAuthenticated(false);
+        setAuthReady(true);
+        return;
+      }
+
+      setSignedInUser({ uid: user.uid, email: user.email });
+      const authorized = await checkIsCurrentUserAdmin();
+      setIsAdminAuthenticated(authorized);
+      setAuthReady(true);
+
+      if (authorized && !seededThisSessionRef.current) {
+        seededThisSessionRef.current = true;
+        try {
+          const seededData = await ensureAdminSeededInFirestore();
+          setSiteData(seededData);
+        } catch (err) {
+          console.error('Admin Firestore seed/sync check failed:', err);
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -123,28 +161,24 @@ export default function App() {
     setLightboxIndex(index);
   }, []);
 
-  const effectiveHeroBg = (previewColors ?? siteData?.settings.colors)?.hero.bg;
-  const effectiveHeroText = (previewColors ?? siteData?.settings.colors)?.hero.text;
+  const effectiveColors = route === 'admin' ? null : (previewColors ?? siteData?.settings.colors ?? null);
 
   useEffect(() => {
-    if (route === 'admin' || !effectiveHeroBg || !effectiveHeroText) {
-      document.body.style.backgroundColor = '';
-      document.body.style.color = '';
-      return;
-    }
-    document.body.style.backgroundColor = effectiveHeroBg;
-    document.body.style.color = effectiveHeroText;
-  }, [route, effectiveHeroBg, effectiveHeroText]);
+    applyPublicThemeVariables(effectiveColors, isAdminAuthenticated ? '#1B100A' : '#27170E');
+  }, [effectiveColors, isAdminAuthenticated]);
 
   const tApp = UI_TRANSLATIONS[lang].app;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white text-[#362115] flex items-center justify-center p-6">
+      <div
+        className="public-site min-h-screen flex items-center justify-center p-6"
+        style={{ backgroundColor: '#FFFFFF', color: '#362115' }}
+      >
         <div className="text-center space-y-3">
           <BrandLogo src={OFFICIAL_LOGO_URL} alt="Ruspee's Ain Allah" circleClassName="h-14 w-14 mx-auto" />
           <p className="font-display text-2xl font-semibold">Ruspee&apos;s Ain Allah</p>
-          <p className="text-xs text-[#362115]/65">{tApp.loading}</p>
+          <p className="text-xs opacity-65">{tApp.loading}</p>
         </div>
       </div>
     );
@@ -169,14 +203,24 @@ export default function App() {
   }
 
   if (route === 'admin') {
-    if (!isAdminAuthenticated) {
+    if (!authReady || !isAdminAuthenticated) {
       return (
         <AdminLogin
           lang={lang}
           onChangeLang={setLang}
           businessName={siteData.settings.businessName}
           logoUrl={siteData.settings.logoUrl}
-          onAuthenticated={() => setIsAdminAuthenticated(true)}
+          authReady={authReady}
+          signedInUser={signedInUser}
+          onAuthenticated={async () => {
+            const authorized = await checkIsCurrentUserAdmin();
+            setIsAdminAuthenticated(authorized);
+            if (authorized && !seededThisSessionRef.current) {
+              seededThisSessionRef.current = true;
+              const seededData = await ensureAdminSeededInFirestore();
+              setSiteData(seededData);
+            }
+          }}
           onCancel={() => {
             setPreviewColors(null);
             navigateTo('home');
@@ -196,9 +240,10 @@ export default function App() {
         onLiveColorsPreview={(colors) => setPreviewColors(colors)}
         onViewPublicHome={() => navigateTo('home')}
         onViewPublicMenu={() => navigateTo('menu')}
-        onLogout={() => {
-          clearAuthToken();
+        onLogout={async () => {
+          await signOutAdmin();
           setIsAdminAuthenticated(false);
+          setSignedInUser(null);
           setPreviewColors(null);
           navigateTo('home');
         }}
@@ -222,7 +267,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col">
+      <div className="public-site min-h-screen flex flex-col">
       {isAdminAuthenticated && previewColors && (
         <div className="bg-[#362115] text-[#FAF5EE] px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <span>{tApp.previewBanner}</span>

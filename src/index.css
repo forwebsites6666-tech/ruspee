@@ -2,10 +2,12 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: light only;
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --ruspee-hero-bg: #FFFFFF;
+    --ruspee-hero-text: #362115;
   }
 
   html[dir='rtl'] {
@@ -14,20 +16,54 @@
   }
 
   html {
+    color-scheme: light only;
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    background-color: var(--ruspee-hero-bg, #FFFFFF);
+    color: var(--ruspee-hero-text, #362115);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     max-width: 100%;
     overflow-x: clip;
   }
 
   body {
     margin: 0;
-    background-color: #FFFFFF;
-    color: #362115;
+    background-color: var(--ruspee-hero-bg, #FFFFFF);
+    color: var(--ruspee-hero-text, #362115);
     max-width: 100%;
     overflow-x: clip;
+  }
+
+  .public-site {
+    color-scheme: light only;
+  }
+
+  .public-site button,
+  .public-site input,
+  .public-site select,
+  .public-site textarea {
+    color-scheme: light only;
+  }
+
+  .public-site input::placeholder,
+  .public-site textarea::placeholder {
+    color: currentColor;
+    opacity: 0.5;
+  }
+
+  .public-site a,
+  .public-site a:visited,
+  .public-site a[href^="tel:"],
+  .public-site a[x-apple-data-detectors] {
+    color: inherit;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .admin-surface {
+    color-scheme: dark;
   }
 
   @media (prefers-reduced-motion: reduce) {

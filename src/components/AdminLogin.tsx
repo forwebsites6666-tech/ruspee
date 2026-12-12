@@ -1,13 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, LogIn, LogOut, ShieldAlert } from 'lucide-react';
 import { OFFICIAL_LOGO_URL } from '../data/defaultSiteData.ts';
 import { UI_TRANSLATIONS } from '../i18n/translations.ts';
 import type { Language } from '../types.ts';
-import {
-  getAuthStatusApi,
-  loginWithPasswordApi,
-  setupInitialPasswordApi,
-} from '../utils/api.ts';
+import { signInWithGoogleAdmin, signOutAdmin } from '../utils/api.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import { LanguageSelector } from './LanguageSelector.tsx';
 
@@ -16,6 +12,8 @@ interface AdminLoginProps {
   onChangeLang: (lang: Language) => void;
   businessName: string;
   logoUrl?: string | null;
+  authReady: boolean;
+  signedInUser: { uid: string; email: string | null } | null;
   onAuthenticated: () => void;
   onCancel: () => void;
 }
@@ -25,51 +23,35 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   onChangeLang,
   businessName,
   logoUrl,
+  authReady,
+  signedInUser,
   onAuthenticated,
   onCancel,
 }) => {
   const t = UI_TRANSLATIONS[lang].adminLogin;
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [configured, setConfigured] = useState(true);
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    setStatusLoading(true);
-    getAuthStatusApi()
-      .then((status) => {
-        if (!active) return;
-        setConfigured(status.configured);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : t.statusError);
-      })
-      .finally(() => {
-        if (active) setStatusLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [t.statusError]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!password) return;
+  const handleGoogleSignIn = async () => {
     setError('');
     setSubmitting(true);
     try {
-      if (!configured) {
-        await setupInitialPasswordApi(password);
-      } else {
-        await loginWithPasswordApi(password);
+      const result = await signInWithGoogleAdmin();
+      if (result.authorized) {
+        onAuthenticated();
       }
-      setPassword('');
-      onAuthenticated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.loginFailed);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      await signOutAdmin();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.loginFailed);
     } finally {
@@ -78,7 +60,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#27170E] text-[#FAF5EE] flex flex-col justify-center px-4 py-12">
+    <div className="admin-surface min-h-screen bg-[#27170E] text-[#FAF5EE] flex flex-col justify-center px-4 py-12">
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center justify-between gap-4">
           <button
@@ -96,6 +78,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             lang={lang}
             onChange={onChangeLang}
             variant="compact"
+            optionBgColor="#27170E"
             borderColor="#4E3121"
             textColor="#FAF5EE"
             accentColor="#F26B5E"
@@ -114,52 +97,28 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             )}
           </div>
 
-          {statusLoading ? (
+          {!authReady ? (
             <div className="mt-6 space-y-3">
               <p className="text-sm text-[#F5EFE6]/75">{t.checkingSession}</p>
               <div className="h-11 w-full rounded-lg bg-white/10 animate-pulse" />
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-              <div>
-                <h1 className="font-display text-2xl font-semibold tracking-tight">
-                  {businessName} {t.adminSuffix}
-                </h1>
-                <p className="mt-1.5 text-sm text-[#F5EFE6]/75 leading-relaxed">
-                  {configured ? t.loginSubtitle : t.setupSubtitle}
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-password-input"
-                  className="block text-xs font-medium text-[#F5EFE6]/85 mb-2"
-                >
-                  {configured ? t.passwordLabel : t.newPasswordLabel}
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#F5EFE6]/50" />
-                  <input
-                    id="admin-password-input"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={configured ? t.passwordPlaceholder : t.setupPlaceholder}
-                    autoComplete={configured ? 'current-password' : 'new-password'}
-                    autoFocus
-                    required
-                    minLength={6}
-                    maxLength={128}
-                    className="w-full rounded-lg border border-[#5C3D2B] bg-[#22130B] ps-10 pe-11 py-3 text-sm text-white placeholder:text-[#F5EFE6]/40 focus:border-[#F26B5E] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? t.hidePassword : t.showPassword}
-                    className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-[#F5EFE6]/60 hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+          ) : signedInUser ? (
+            <div className="mt-6 space-y-5">
+              <div className="rounded-xl border border-amber-500/35 bg-amber-950/35 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-amber-200">
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <h1 className="font-display text-lg font-semibold">{t.unauthorizedTitle}</h1>
+                </div>
+                <p className="text-xs text-[#F5EFE6]/80 leading-relaxed">{t.unauthorizedDesc}</p>
+                <div className="pt-1 space-y-1 text-[11px] text-[#F5EFE6]/70 break-all">
+                  <p>
+                    <span className="font-semibold text-[#F5EFE6]/90">{t.signedInAs}:</span>{' '}
+                    {signedInUser.email || 'Unknown'}
+                  </p>
+                  <p dir="ltr" className="font-mono-tabular">
+                    <span className="font-sans font-semibold text-[#F5EFE6]/90">{t.userUidLabel}:</span>{' '}
+                    {signedInUser.uid}
+                  </p>
                 </div>
               </div>
 
@@ -172,24 +131,61 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 </p>
               )}
 
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleGoogleSignIn}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+                >
+                  <LogIn className="h-4 w-4 shrink-0" />
+                  <span>{submitting ? t.signingIn : t.switchAccount}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleSignOut}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#5C3D2B] px-5 py-2.5 text-xs font-medium text-[#F5EFE6]/85 hover:bg-[#22130B] disabled:opacity-50"
+                >
+                  <LogOut className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.signOutBtn}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-5">
+              <div>
+                <h1 className="font-display text-2xl font-semibold tracking-tight">
+                  {businessName} {t.adminSuffix}
+                </h1>
+                <p className="mt-1.5 text-sm text-[#F5EFE6]/75 leading-relaxed">
+                  {t.loginSubtitle}
+                </p>
+              </div>
+
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-400/35 bg-red-950/60 px-3.5 py-2.5 text-xs text-red-200 leading-relaxed"
+                >
+                  {error}
+                </p>
+              )}
+
               <button
-                type="submit"
-                disabled={submitting || !password}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+                type="button"
+                disabled={submitting}
+                onClick={handleGoogleSignIn}
+                className="w-full inline-flex items-center justify-center gap-2.5 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
               >
-                <span>
-                  {submitting
-                    ? configured
-                      ? t.signingIn
-                      : t.settingUp
-                    : configured
-                    ? t.signInButton
-                    : t.setupButton}
-                </span>
+                <LogIn className="h-4 w-4 shrink-0" />
+                <span>{submitting ? t.signingIn : t.signInWithGoogle}</span>
               </button>
 
-              <p className="text-[11px] text-[#F5EFE6]/55 text-center">{t.authorizedNote}</p>
-            </form>
+              <p className="text-[11px] text-[#F5EFE6]/55 text-center leading-relaxed">
+                {t.authorizedNote}
+              </p>
+            </div>
           )}
         </div>
       </div>

@@ -260,6 +260,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 href={sanitizeTelephoneHref(settings.phone)}
                 dir="ltr"
                 className="mt-0.5 inline-block font-mono-tabular text-sm font-medium hover:underline break-all"
+                style={{ color: colors.text }}
               >
                 {settings.phone}
               </a>

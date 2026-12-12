@@ -68,7 +68,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#1B100A] text-[#FAF5EE]">
+    <div className="admin-surface min-h-screen bg-[#1B100A] text-[#FAF5EE]">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#3D2518] bg-[#27170E]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -95,6 +95,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               lang={lang}
               onChange={onChangeLang}
               variant="compact"
+              optionBgColor="#27170E"
               borderColor="#4E3121"
               textColor="#FAF5EE"
               accentColor="#F26B5E"

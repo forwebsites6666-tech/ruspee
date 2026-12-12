@@ -95,21 +95,17 @@ export interface UiTranslations {
     returnTo: string;
     adminSuffix: string;
     loginSubtitle: string;
-    setupSubtitle: string;
-    passwordLabel: string;
-    newPasswordLabel: string;
-    passwordPlaceholder: string;
-    setupPlaceholder: string;
-    showPassword: string;
-    hidePassword: string;
-    signInButton: string;
-    setupButton: string;
+    signInWithGoogle: string;
     signingIn: string;
-    settingUp: string;
     authorizedNote: string;
     checkingSession: string;
-    statusError: string;
     loginFailed: string;
+    unauthorizedTitle: string;
+    unauthorizedDesc: string;
+    signedInAs: string;
+    userUidLabel: string;
+    switchAccount: string;
+    signOutBtn: string;
   };
   admin: {
     ownerDashboard: string;
@@ -298,21 +294,22 @@ export interface UiTranslations {
     password: {
       title: string;
       subtitle: string;
-      changeSectionTitle: string;
-      changeSectionDesc: string;
-      currentPasswordLabel: string;
-      newPasswordLabel: string;
-      confirmPasswordLabel: string;
-      showPasswords: string;
-      hidePasswords: string;
-      updateBtn: string;
-      updatingBtn: string;
-      updatedSuccess: string;
-      allFieldsRequired: string;
-      minLengthError: string;
-      mismatchError: string;
-      updateFailed: string;
-      envManagedNotice: string;
+      accountSectionTitle: string;
+      accountSectionDesc: string;
+      signedInEmailLabel: string;
+      accountUidLabel: string;
+      verifiedBadge: string;
+      primaryOwnerBadge: string;
+      coAdminsTitle: string;
+      coAdminsDesc: string;
+      uidPlaceholder: string;
+      emailPlaceholder: string;
+      addAdminBtn: string;
+      addingAdminBtn: string;
+      addedSuccess: string;
+      removedSuccess: string;
+      noCoAdmins: string;
+      removeBtn: string;
       storageNotice: string;
       signOutBtn: string;
     };
@@ -422,22 +419,18 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
     adminLogin: {
       returnTo: 'Return to',
       adminSuffix: 'Admin',
-      loginSubtitle: 'Enter the owner password to manage content, menu, images, and design.',
-      setupSubtitle: 'Create the owner password (minimum 6 characters) to secure the admin dashboard.',
-      passwordLabel: 'Owner Password',
-      newPasswordLabel: 'Create Owner Password',
-      passwordPlaceholder: 'Enter admin password',
-      setupPlaceholder: 'Choose a password (min 6 characters)',
-      showPassword: 'Show password',
-      hidePassword: 'Hide password',
-      signInButton: 'Sign In',
-      setupButton: 'Set Owner Password & Enter',
-      signingIn: 'Verifying password...',
-      settingUp: 'Setting up password...',
-      authorizedNote: 'Private owner access · All data and uploaded images are stored permanently on the server.',
-      checkingSession: 'Checking owner access...',
-      statusError: 'Could not check authentication status.',
-      loginFailed: 'Authentication failed.',
+      loginSubtitle: 'Sign in with your authorized Google account to manage content, menu, images, and design.',
+      signInWithGoogle: 'Sign in with Google',
+      signingIn: 'Signing in with Google...',
+      authorizedNote: 'Protected by Firebase Authentication · All website settings, menu items, and colors are saved in Cloud Firestore.',
+      checkingSession: 'Checking Firebase session...',
+      loginFailed: 'Google sign-in failed or was cancelled.',
+      unauthorizedTitle: 'Account not authorized',
+      unauthorizedDesc: 'This Google account does not have owner permissions for the Admin Dashboard.',
+      signedInAs: 'Signed in as',
+      userUidLabel: 'Account UID',
+      switchAccount: 'Sign in with another Google account',
+      signOutBtn: 'Sign Out',
     },
     admin: {
       ownerDashboard: 'Owner Dashboard',
@@ -449,7 +442,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         menu: 'Menu Manager',
         gallery: 'Gallery Photos',
         design: 'Design & Colors',
-        password: 'Password & Security',
+        password: 'Security & Access',
       },
       general: {
         title: 'General Settings & Content',
@@ -639,24 +632,25 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         },
       },
       password: {
-        title: 'Password & Security',
-        subtitle: 'Change the admin dashboard password or manage your active session.',
-        changeSectionTitle: 'Change Admin Password',
-        changeSectionDesc: 'Enter your current password and confirm the new password below.',
-        currentPasswordLabel: 'Current Password',
-        newPasswordLabel: 'New Password',
-        confirmPasswordLabel: 'Confirm New Password',
-        showPasswords: 'Show',
-        hidePasswords: 'Hide',
-        updateBtn: 'Update Password',
-        updatingBtn: 'Updating...',
-        updatedSuccess: 'Admin password updated successfully.',
-        allFieldsRequired: 'Please complete all password fields.',
-        minLengthError: 'New password must be at least 6 characters long.',
-        mismatchError: 'New password and confirmation do not match.',
-        updateFailed: 'Unable to update password.',
-        envManagedNotice: 'The admin password is currently controlled by the ADMIN_PASSWORD environment variable.',
-        storageNotice: 'All website settings, menu items, and uploaded images are persisted permanently in the local SQLite database and server storage.',
+        title: 'Security & Admin Access',
+        subtitle: 'Manage your Firebase Authentication session and authorized administrator accounts.',
+        accountSectionTitle: 'Connected Google Account',
+        accountSectionDesc: 'You are authenticated with Firebase Authentication.',
+        signedInEmailLabel: 'Email',
+        accountUidLabel: 'Firebase UID',
+        verifiedBadge: 'Verified',
+        primaryOwnerBadge: 'Primary Owner',
+        coAdminsTitle: 'Additional Authorized Admins',
+        coAdminsDesc: 'Grant dashboard access to another verified Google account by adding its Firebase UID and email.',
+        uidPlaceholder: 'Firebase User UID',
+        emailPlaceholder: 'admin@gmail.com',
+        addAdminBtn: 'Add Admin',
+        addingAdminBtn: 'Adding...',
+        addedSuccess: 'Authorized admin added successfully.',
+        removedSuccess: 'Admin access removed.',
+        noCoAdmins: 'Only the primary owner account currently has admin access.',
+        removeBtn: 'Remove',
+        storageNotice: 'All website settings, colors, menu categories, products, and media metadata are stored in Firebase Cloud Firestore and secured by Firebase Authentication.',
         signOutBtn: 'Sign Out of Admin',
       },
     },
@@ -763,22 +757,18 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
     adminLogin: {
       returnTo: 'Retour à',
       adminSuffix: 'Admin',
-      loginSubtitle: 'Entrez le mot de passe propriétaire pour gérer le contenu, le menu, les images et le design.',
-      setupSubtitle: 'Créez le mot de passe propriétaire (6 caractères minimum) pour sécuriser le tableau de bord.',
-      passwordLabel: 'Mot de passe propriétaire',
-      newPasswordLabel: 'Créer le mot de passe propriétaire',
-      passwordPlaceholder: 'Entrez le mot de passe admin',
-      setupPlaceholder: 'Choisissez un mot de passe (min. 6 caractères)',
-      showPassword: 'Afficher le mot de passe',
-      hidePassword: 'Masquer le mot de passe',
-      signInButton: 'Se connecter',
-      setupButton: 'Définir le mot de passe et entrer',
-      signingIn: 'Vérification...',
-      settingUp: 'Configuration...',
-      authorizedNote: 'Accès privé · Données et images enregistrées de façon permanente sur le serveur.',
-      checkingSession: 'Vérification de la sécurité...',
-      statusError: "Impossible de vérifier l'état de connexion.",
-      loginFailed: 'Échec de connexion.',
+      loginSubtitle: 'Connectez-vous avec votre compte Google autorisé pour gérer le contenu, le menu, les images et le design.',
+      signInWithGoogle: 'Se connecter avec Google',
+      signingIn: 'Connexion avec Google...',
+      authorizedNote: 'Protégé par Firebase Authentication · Paramètres, menu et couleurs enregistrés dans Cloud Firestore.',
+      checkingSession: 'Vérification de la session Firebase...',
+      loginFailed: 'La connexion Google a échoué ou a été annulée.',
+      unauthorizedTitle: 'Compte non autorisé',
+      unauthorizedDesc: "Ce compte Google ne dispose pas des droits d'administrateur pour ce tableau de bord.",
+      signedInAs: 'Connecté en tant que',
+      userUidLabel: 'UID du compte',
+      switchAccount: 'Utiliser un autre compte Google',
+      signOutBtn: 'Se déconnecter',
     },
     admin: {
       ownerDashboard: 'Tableau de bord',
@@ -790,7 +780,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         menu: 'Gestion du Menu',
         gallery: 'Photos Galerie',
         design: 'Design & Couleurs',
-        password: 'Mot de passe & Sécurité',
+        password: 'Sécurité & Accès',
       },
       general: {
         title: 'Paramètres généraux & Contenu',
@@ -980,24 +970,25 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         },
       },
       password: {
-        title: 'Mot de passe & Sécurité',
-        subtitle: 'Modifiez le mot de passe administrateur ou fermez votre session.',
-        changeSectionTitle: 'Changer le mot de passe admin',
-        changeSectionDesc: 'Saisissez votre mot de passe actuel puis confirmez le nouveau mot de passe.',
-        currentPasswordLabel: 'Mot de passe actuel',
-        newPasswordLabel: 'Nouveau mot de passe',
-        confirmPasswordLabel: 'Confirmer le nouveau mot de passe',
-        showPasswords: 'Afficher',
-        hidePasswords: 'Masquer',
-        updateBtn: 'Mettre à jour',
-        updatingBtn: 'Mise à jour...',
-        updatedSuccess: 'Mot de passe administrateur mis à jour avec succès.',
-        allFieldsRequired: 'Veuillez remplir tous les champs de mot de passe.',
-        minLengthError: 'Le nouveau mot de passe doit contenir au moins 6 caractères.',
-        mismatchError: 'Les nouveaux mots de passe ne correspondent pas.',
-        updateFailed: 'Impossible de mettre à jour le mot de passe.',
-        envManagedNotice: 'Le mot de passe est actuellement géré via la variable ADMIN_PASSWORD.',
-        storageNotice: 'Tous les paramètres, plats et images importées sont stockés de manière permanente dans la base SQLite et sur le serveur.',
+        title: 'Sécurité & Accès Admin',
+        subtitle: 'Gérez votre session Firebase Authentication et les comptes administrateurs autorisés.',
+        accountSectionTitle: 'Compte Google connecté',
+        accountSectionDesc: 'Vous êtes authentifié via Firebase Authentication.',
+        signedInEmailLabel: 'E-mail',
+        accountUidLabel: 'UID Firebase',
+        verifiedBadge: 'Vérifié',
+        primaryOwnerBadge: 'Propriétaire principal',
+        coAdminsTitle: 'Administrateurs supplémentaires autorisés',
+        coAdminsDesc: "Accordez l'accès à un autre compte Google vérifié en ajoutant son UID Firebase et son e-mail.",
+        uidPlaceholder: 'UID utilisateur Firebase',
+        emailPlaceholder: 'admin@gmail.com',
+        addAdminBtn: 'Ajouter',
+        addingAdminBtn: 'Ajout...',
+        addedSuccess: 'Administrateur autorisé ajouté avec succès.',
+        removedSuccess: "Accès administrateur retiré.",
+        noCoAdmins: 'Seul le compte propriétaire principal a actuellement accès.',
+        removeBtn: 'Retirer',
+        storageNotice: 'Tous les paramètres, couleurs, catégories, plats et métadonnées médias sont stockés dans Firebase Cloud Firestore et protégés par Firebase Authentication.',
         signOutBtn: 'Se déconnecter',
       },
     },
@@ -1104,22 +1095,18 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
     adminLogin: {
       returnTo: 'العودة إلى',
       adminSuffix: 'الإدارة',
-      loginSubtitle: 'أدخل كلمة مرور المالك لإدارة المحتوى والقائمة والصور والتصميم.',
-      setupSubtitle: 'أنشئ كلمة مرور المالك (6 أحرف على الأقل) لحماية لوحة التحكم.',
-      passwordLabel: 'كلمة مرور المالك',
-      newPasswordLabel: 'إنشاء كلمة مرور المالك',
-      passwordPlaceholder: 'أدخل كلمة مرور الإدارة',
-      setupPlaceholder: 'اختر كلمة مرور (6 أحرف على الأقل)',
-      showPassword: 'إظهار كلمة المرور',
-      hidePassword: 'إخفاء كلمة المرور',
-      signInButton: 'تسجيل الدخول',
-      setupButton: 'تعيين كلمة المرور والدخول',
-      signingIn: 'جاري التحقق...',
-      settingUp: 'جاري الإعداد...',
-      authorizedNote: 'وصول خاص بالمالك · جميع البيانات والصور محفوظة بشكل دائم على الخادم.',
-      checkingSession: 'جاري التحقق من الإعدادات...',
-      statusError: 'تعذر التحقق من حالة الدخول.',
-      loginFailed: 'فشل تسجيل الدخول.',
+      loginSubtitle: 'سجّل الدخول بحساب Google المصرح به لإدارة المحتوى والقائمة والصور والتصميم.',
+      signInWithGoogle: 'تسجيل الدخول عبر Google',
+      signingIn: 'جاري تسجيل الدخول عبر Google...',
+      authorizedNote: 'محمي عبر Firebase Authentication · يتم حفظ الإعدادات والقائمة والألوان في Cloud Firestore.',
+      checkingSession: 'جاري التحقق من جلسة Firebase...',
+      loginFailed: 'تعذر تسجيل الدخول عبر Google أو تم إلغاؤه.',
+      unauthorizedTitle: 'الحساب غير مصرح له',
+      unauthorizedDesc: 'لا يملك حساب Google هذا صلاحيات الإدارة للوصول إلى لوحة التحكم.',
+      signedInAs: 'تم تسجيل الدخول باسم',
+      userUidLabel: 'معرّف الحساب (UID)',
+      switchAccount: 'تسجيل الدخول بحساب Google آخر',
+      signOutBtn: 'تسجيل الخروج',
     },
     admin: {
       ownerDashboard: 'لوحة تحكم المالك',
@@ -1131,7 +1118,7 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         menu: 'إدارة القائمة',
         gallery: 'صور المعرض',
         design: 'التصميم والألوان',
-        password: 'كلمة المرور والأمان',
+        password: 'الأمان والصلاحيات',
       },
       general: {
         title: 'الإعدادات العامة والمحتوى',
@@ -1321,24 +1308,25 @@ export const UI_TRANSLATIONS: Record<Language, UiTranslations> = {
         },
       },
       password: {
-        title: 'كلمة المرور والأمان',
-        subtitle: 'قم بتغيير كلمة مرور لوحة التحكم أو تسجيل الخروج.',
-        changeSectionTitle: 'تغيير كلمة مرور الإدارة',
-        changeSectionDesc: 'أدخل كلمة المرور الحالية ثم أكد كلمة المرور الجديدة.',
-        currentPasswordLabel: 'كلمة المرور الحالية',
-        newPasswordLabel: 'كلمة المرور الجديدة',
-        confirmPasswordLabel: 'تأكيد كلمة المرور الجديدة',
-        showPasswords: 'إظهار',
-        hidePasswords: 'إخفاء',
-        updateBtn: 'تحديث كلمة المرور',
-        updatingBtn: 'جاري التحديث...',
-        updatedSuccess: 'تم تحديث كلمة مرور الإدارة بنجاح.',
-        allFieldsRequired: 'يرجى ملء جميع حقول كلمة المرور.',
-        minLengthError: 'يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل.',
-        mismatchError: 'كلمة المرور الجديدة وتأكيدها غير متطابقين.',
-        updateFailed: 'تعذر تحديث كلمة المرور.',
-        envManagedNotice: 'تُدار كلمة المرور حالياً عبر متغير البيئة ADMIN_PASSWORD.',
-        storageNotice: 'يتم حفظ جميع إعدادات الموقع وعناصر القائمة والصور المرفوعة بشكل دائم في قاعدة بيانات SQLite وتخزين الخادم.',
+        title: 'الأمان وصلاحيات الإدارة',
+        subtitle: 'إدارة جلسة Firebase Authentication وحسابات المشرفين المصرح لهم.',
+        accountSectionTitle: 'حساب Google المتصل',
+        accountSectionDesc: 'تم التحقق من هويتك عبر Firebase Authentication.',
+        signedInEmailLabel: 'البريد الإلكتروني',
+        accountUidLabel: 'معرّف Firebase (UID)',
+        verifiedBadge: 'موثّق',
+        primaryOwnerBadge: 'المالك الرئيسي',
+        coAdminsTitle: 'مشرفون إضافيون مصرح لهم',
+        coAdminsDesc: 'امنح صلاحية الدخول إلى لوحة التحكم لحساب Google موثق آخر عبر إضافة معرّف UID وبريده الإلكتروني.',
+        uidPlaceholder: 'معرّف المستخدم (UID)',
+        emailPlaceholder: 'admin@gmail.com',
+        addAdminBtn: 'إضافة مشرف',
+        addingAdminBtn: 'جاري الإضافة...',
+        addedSuccess: 'تمت إضافة المشرف المصرح له بنجاح.',
+        removedSuccess: 'تمت إزالة صلاحية المشرف.',
+        noCoAdmins: 'المالك الرئيسي فقط يملك صلاحية الإدارة حالياً.',
+        removeBtn: 'إزالة',
+        storageNotice: 'تُحفظ جميع إعدادات الموقع والألوان والفئات والمنتجات وبيانات الصور في Firebase Cloud Firestore وتُحمى عبر Firebase Authentication.',
         signOutBtn: 'تسجيل الخروج من الإدارة',
       },
     },

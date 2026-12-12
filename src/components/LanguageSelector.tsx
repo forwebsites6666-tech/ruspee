@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
 import type { Language } from '../types.ts';
+import { getColorSchemeForBg, getContrastTextColor } from '../utils/colors.ts';
 
 interface LanguageSelectorProps {
   lang: Language;
@@ -19,16 +20,6 @@ const LANGUAGES: Array<{ code: Language; label: string }> = [
   { code: 'fr', label: 'Français' },
 ];
 
-function getContrastTextColor(hexColor: string): string {
-  const clean = hexColor.replace('#', '').trim();
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#FFFFFF';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#27170E' : '#FFFFFF';
-}
-
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   lang,
   onChange,
@@ -41,6 +32,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 }) => {
   const resolvedOptionBg = optionBgColor || (bgColor !== 'transparent' ? bgColor : '#FFFFFF');
   const activeTextColor = getContrastTextColor(accentColor);
+  const selectColorScheme = getColorSchemeForBg(resolvedOptionBg);
 
   if (variant === 'compact') {
     return (
@@ -48,13 +40,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs shrink-0"
         style={{ borderColor, color: textColor, backgroundColor: bgColor }}
       >
-        <Globe className="h-3.5 w-3.5 opacity-75 shrink-0" />
+        <Globe className="h-3.5 w-3.5 opacity-75 shrink-0" style={{ color: textColor }} />
         <select
           value={lang}
           onChange={(e) => onChange(e.target.value as Language)}
           aria-label="Language"
           className="bg-transparent text-xs font-medium focus:outline-none cursor-pointer"
-          style={{ color: textColor }}
+          style={{ color: textColor, backgroundColor: 'transparent', colorScheme: selectColorScheme }}
         >
           {LANGUAGES.map((item) => (
             <option
@@ -88,7 +80,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             style={
               active
                 ? { backgroundColor: accentColor, color: activeTextColor, fontWeight: 600 }
-                : { color: textColor, opacity: 0.85 }
+                : { backgroundColor: 'transparent', color: textColor, opacity: 0.85 }
             }
           >
             {item.label}
